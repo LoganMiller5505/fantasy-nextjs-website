@@ -69,10 +69,11 @@ export type TradeSide = {
   got: number // their points while on this manager's roster, started or not
   margin: number // points less what the other side's new players scored for them
 }
-export type TradeRow = { id: string; year: number; week: string; sides: TradeSide[]; winner: string | null }
+// pending: accepted but still in the league's review period, so nothing has scored for either side yet
+export type TradeRow = { id: string; year: number; week: string; pending: boolean; sides: TradeSide[]; winner: string | null }
 
 // Every executed trade, and what each side's new players scored for it for the rest of the
-// season, playoffs included
+// season, playoffs included. Trades still in review are listed too, flagged pending.
 export function tradeLedger(espn: Espn, base: RosterBase, scope: Scope): TradeRow[] {
   return espn.trades
     .filter(inScope(scope))
@@ -98,16 +99,20 @@ export function tradeLedger(espn: Espn, base: RosterBase, scope: Scope): TradeRo
       // Against the other side, or the average of the others in a three-way deal
       for (const s of sides) s.margin = round(s.points - mean(sides.filter((o) => o !== s).map((o) => o.points)), 1)
       const [top, next] = [...sides].sort((a, b) => b.points - a.points)
-      return { id: t.id, year: t.year, week: base.week(t.year, t.period), sides, winner: next && top.points > next.points ? top.manager : null }
+      const winner = !t.pending && next && top.points > next.points ? top.manager : null
+      return { id: t.id, year: t.year, week: base.week(t.year, t.period), pending: t.pending, sides, winner }
     })
     .sort((a, b) => b.year - a.year || b.week.localeCompare(a.week, undefined, { numeric: true }))
 }
 
 export type TradeSideRow = Omit<TradeSide, "received"> & { year: number; week: string; partners: string[]; received: string[] }
 
+// Trades that went through; ones still in review have nothing to judge yet
+const done = (ledger: TradeRow[]) => ledger.filter((t) => !t.pending)
+
 // The best and worst ends of trades: the winning sides, biggest margin first, and the losing ones
 export function tradeExtremes(ledger: TradeRow[], n = 10) {
-  const rows: TradeSideRow[] = ledger.flatMap((t) =>
+  const rows: TradeSideRow[] = done(ledger).flatMap((t) =>
     t.sides.map((s) => ({
       ...s,
       year: t.year,
@@ -124,7 +129,7 @@ export function tradeExtremes(ledger: TradeRow[], n = 10) {
 
 // Each manager's trades won and lost, by lineup points, and the net
 export function tradeRecords(ledger: TradeRow[]) {
-  const sides = ledger.flatMap((t) => t.sides)
+  const sides = done(ledger).flatMap((t) => t.sides)
   return [...groupBy(sides, (s) => s.manager)]
     .map(([manager, mine]) => ({
       manager,
@@ -225,7 +230,7 @@ export type MarketRow = {
 export function tradeMarket(espn: Espn, scope: Scope): MarketRow[] {
   const events = espn.tradeEvents.filter(inScope(scope))
   const managers = [...new Set(espn.teams.filter(inScope(scope)).map((t) => t.manager))]
-  const completed = espn.trades.filter(inScope(scope)).flatMap((t) => [...new Set(t.items.flatMap((i) => [i.from, i.to]))])
+  const completed = espn.trades.filter(inScope(scope)).filter((t) => !t.pending).flatMap((t) => [...new Set(t.items.flatMap((i) => [i.from, i.to]))])
   const by = (type: string, manager: string, status?: string) =>
     events.filter((e) => e.type === type && e.manager === manager && (status == null || e.status === status)).length
   return managers

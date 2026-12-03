@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts"
 import { createColumnHelper } from "@tanstack/react-table"
+import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { DataTable } from "../_components/data-table"
 import { type DataTableFeatures } from "../_components/data-table-features"
@@ -43,6 +44,16 @@ const columns = columnHelper.columns([
   ),
 ])
 
+// When a trade happened, tagged if it's still waiting out the league's review period
+export function TradeWhen({ when, pending }: { when: string; pending: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {when}
+      {pending && <Badge variant="outline">In review</Badge>}
+    </span>
+  )
+}
+
 export function MovesSection({ data, scope, highlighted }: { data: MovesData; scope: Scope; highlighted: string | null }) {
   const { sources, trades, activity } = data
   const season = (year: number) => (scope === "all" ? `${year} ` : "")
@@ -76,7 +87,7 @@ export function MovesSection({ data, scope, highlighted }: { data: MovesData; sc
       <Panel
         title="Trade ledger"
         description="What each side got, and what it scored for them for the rest of the season."
-        method="Used counts weeks after the trade in which the player started for the manager who received him; Got counts every week he was on that roster, started or not. Playoffs included. The side whose new players scored more in its lineup is marked ✓."
+        method="Used counts weeks after the trade in which the player started for the manager who received him; Got counts every week he was on that roster, started or not. Playoffs included. The side whose new players scored more in its lineup is marked ✓. A trade tagged In review was accepted but is still in the league's review period; it scores from the week it goes through."
       >
         {trades.length ? (
           <SimpleTable
@@ -84,11 +95,11 @@ export function MovesSection({ data, scope, highlighted }: { data: MovesData; sc
             align={["left", "left", "left", "right", "right"]}
             highlight={(i) => ledger[i].side.manager === highlighted}
             rows={ledger.map(({ trade, side, first }) => [
-              first ? `${season(trade.year)}${trade.week}` : "",
+              first ? <TradeWhen key="when" when={`${season(trade.year)}${trade.week}`} pending={trade.pending} /> : "",
               `${side.manager}${trade.winner === side.manager ? " ✓" : ""}`,
-              side.received.map((r) => `${r.name} (${fmt(r.points, 1)})`).join(", "),
-              fmt(side.points, 1),
-              fmt(side.got, 1),
+              side.received.map((r) => (trade.pending ? r.name : `${r.name} (${fmt(r.points, 1)})`)).join(", "),
+              trade.pending ? "—" : fmt(side.points, 1),
+              trade.pending ? "—" : fmt(side.got, 1),
             ])}
           />
         ) : (

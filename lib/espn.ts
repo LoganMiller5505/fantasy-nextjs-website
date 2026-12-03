@@ -48,7 +48,8 @@ export type DraftPick = {
 }
 // A player's full NFL season, whoever had him
 export type SeasonPoints = { year: number; player_id: number; points: number }
-export type Trade = { id: string; year: number; period: number; items: { player_id: number; from: string; to: string }[] }
+// pending: accepted, but still in the league's review period, so the players haven't moved yet
+export type Trade = { id: string; year: number; period: number; pending: boolean; items: { player_id: number; from: string; to: string }[] }
 // A waiver claim or free-agent add: one player in, and whoever was dropped to make room
 export type Move = { id: string; year: number; period: number; manager: string; added: number; dropped: number[] }
 export type SlotRule = { year: number; slot: string; count: number; starter: boolean } // bench and IR too
@@ -186,7 +187,7 @@ export async function getEspn(): Promise<Espn> {
       where scoring_period = 0 and stat_source = 'actual' and stat_split = 'season'`,
     sql`
       select tx.transaction_id as id, tx.season::int as year, tx.scoring_period::int as period,
-             ti.player_id, fm.name as "from", tm.name as "to"
+             tx.status = 'PENDING' as pending, ti.player_id, fm.name as "from", tm.name as "to"
       from espn.transaction tx
       join espn.transaction_item ti using (transaction_id)
       join espn.team ft on ft.season = tx.season and ft.team_id = ti.from_team_id
@@ -195,7 +196,10 @@ export async function getEspn(): Promise<Espn> {
       join espn.team tt on tt.season = tx.season and tt.team_id = ti.to_team_id
       join espn.member_manager_map tmm on tmm.member_id = tt.primary_owner
       join league.manager tm on tm.manager_id = tmm.manager_id
-      where tx.type = 'TRADE_ACCEPT' and tx.status = 'EXECUTED' and ti.type = 'TRADE'
+      -- Trades still in review are PENDING; is_pending turns false once ESPN stops listing them, and
+      -- the ones that went through then come back from the rosters (inferTrades)
+      where tx.type = 'TRADE_ACCEPT' and ti.type = 'TRADE'
+        and (tx.status = 'EXECUTED' or (tx.status = 'PENDING' and tx.is_pending))
       order by tx.processed_at, ti.item_no`,
     sql`
       select tx.transaction_id as id, tx.season::int as year, tx.scoring_period::int as period, m.name as manager,
@@ -296,8 +300,8 @@ export async function getEspn(): Promise<Espn> {
   ])
 
   const trades = new Map<string, Trade>()
-  for (const { id, year, period, player_id, from, to } of tradeItems) {
-    if (!trades.has(id)) trades.set(id, { id, year, period, items: [] })
+  for (const { id, year, period, pending, player_id, from, to } of tradeItems) {
+    if (!trades.has(id)) trades.set(id, { id, year, period, pending, items: [] })
     trades.get(id)!.items.push({ player_id, from, to })
   }
   const moves = new Map<string, Move>()
@@ -347,7 +351,7 @@ function inferTrades(roster: RosterSpot[], recorded: Trade[], moves: Move[]): Tr
     if (explained) continue
     const pair = [s.manager, next].sort().join('|')
     const id = `inferred:${s.year}:${s.period + 1}:${pair}`
-    if (!inferred.has(id)) inferred.set(id, { id, year: s.year, period: s.period + 1, items: [] })
+    if (!inferred.has(id)) inferred.set(id, { id, year: s.year, period: s.period + 1, pending: false, items: [] })
     inferred.get(id)!.items.push({ player_id: s.player_id, from: s.manager, to: next })
   }
   return [...inferred.values()]

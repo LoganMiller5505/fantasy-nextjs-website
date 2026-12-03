@@ -168,7 +168,7 @@ export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
   const ordered = [...weeks.values()].sort((a, b) => a.year - b.year || a.week_no - b.week_no || a.manager.localeCompare(b.manager))
 
   const drafted = new Set(espn.picks.map((p) => `${p.year}|${p.manager}|${p.player_id}`))
-  const traded = new Set(espn.trades.flatMap((t) => t.items.map((i) => `${t.year}|${i.to}|${i.player_id}`)))
+  const traded = new Set(espn.trades.filter((t) => !t.pending).flatMap((t) => t.items.map((i) => `${t.year}|${i.to}|${i.player_id}`)))
   const allStarts = rostered.filter((s) => s.starter)
   const weekOf = new Map(espn.periods.flatMap((p) => p.scoring_periods.map((sp) => [`${p.year}|${sp}`, p.week_no])))
   return {

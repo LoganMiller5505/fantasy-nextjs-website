@@ -4,6 +4,7 @@ import * as React from "react"
 import { Panel, Picker, Section, SimpleTable, fmt } from "../../_components/ui"
 import type { H2HAdditionsData } from "../../_lib/espn/additions"
 import type { FoePlayer } from "../../_lib/espn/h2h"
+import { TradeWhen } from "../moves"
 
 const foe = (p: FoePlayer | undefined) => (p ? `${p.name} (${fmt(p.points, 1)} in ${p.games})` : "")
 
@@ -57,10 +58,10 @@ export function H2HAdditions({
                 align={["left", "left", "left", "right"]}
                 rows={trades.flatMap((t) =>
                   t.sides.map((s, i) => [
-                    i === 0 ? `${t.year} ${t.week}` : "",
+                    i === 0 ? <TradeWhen key="when" when={`${t.year} ${t.week}`} pending={t.pending} /> : "",
                     `${s.manager}${t.winner === s.manager ? " ✓" : ""}`,
                     s.received.map((r) => r.name).join(", "),
-                    fmt(s.points, 1),
+                    t.pending ? "—" : fmt(s.points, 1),
                   ])
                 )}
               />
