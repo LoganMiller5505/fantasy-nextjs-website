@@ -177,6 +177,15 @@ odds and clinched/eliminated badges. **Round N** shows last round's results plus
 with "results after Week N". **Champion** gives the champion a hero treatment (logo, path, final score),
 plus the last-place team.
 
+### Review outcome (2026-12-09)
+
+Two candidates remain in the preview: **A, "The Bracket"**, and **A + D, "The Bracket + Details"**. B, C, E and F were cut.
+- The page only takes over once the playoffs begin, so there is no clinching-week phase.
+- The toilet bowl marks teams that are safe from last place, and it gets a last-place banner to match the champion's.
+- A + D keeps "Knocked out" and "Past champions" from D. The stakes text (the dark panel, the storylines and the
+  coronation) is gone. Seed, record, points per game, all-time wins against each other and titles appear only when
+  someone clicks a matchup in the bracket (a popover).
+
 ### 4. Shipping the winner (after the user picks)
 
 Move the chosen concept into `app/page.tsx` behind the phase check (`"regular"` keeps today's home page),

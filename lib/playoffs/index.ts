@@ -3,11 +3,10 @@ import { getRankings, POWER_RANKINGS } from "@/lib/power-rankings"
 import { getStats } from "@/app/statistics/_lib/data"
 import { playedSides, seasonResults, type Side } from "@/app/statistics/_lib/stats"
 import { buildBracket } from "./bracket"
-import { storylines } from "./context"
 import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
 import { seedTable } from "./seeds"
-import type { Bracket, Ladder, Matchup, Phase, Seed } from "./types"
+import type { Bracket, Ladder, Phase, Seed } from "./types"
 
 export * from "./types"
 
@@ -22,7 +21,6 @@ export type PlayoffHome = {
   ladder: Ladder
   ranks: Record<string, { rank: number; blurb?: string }> | null // live only (power rankings are this season's)
   champions: Record<number, string> // earlier seasons' champions
-  storylines: string[]
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
 
@@ -30,14 +28,6 @@ export type PlayoffHome = {
 export async function playoffSeasons(): Promise<number[]> {
   const { league, seasons } = await getStats()
   return seasons.filter((y) => league.weeks.filter((w) => w.year === y && w.is_playoff).length === 3)
-}
-
-// The matchups the page is about right now: the next round's, or the final once it's played
-export function currentMatchups(home: Pick<PlayoffHome, "phase" | "bracket">): Matchup[] {
-  const { phase, bracket } = home
-  if (phase.kind === "round") return bracket.rounds[phase.round - 1].games
-  if (phase.kind === "champion") return bracket.rounds[2].games
-  return []
 }
 
 export async function getPlayoffHome(opts: { year: number | null; asOf: number | null }): Promise<PlayoffHome> {
@@ -63,9 +53,8 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
       .filter((r) => r.year < year && r.champion)
       .map((r) => [r.year, r.champion!])
   )
-  const lines = storylines({ matchups: currentMatchups({ phase, bracket }), sides, year, champions, ladder, phase })
 
-  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, storylines: lines, sides }
+  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, sides }
 }
 
 // This season's latest power rankings by manager, with Andy's blurb when there is one
@@ -76,4 +65,3 @@ function latestRanks() {
     getRankings(POWER_RANKINGS, latest.week).map((r) => [r.name, { rank: r.newRank, blurb: r.andyDescription ?? r.description ?? r.loganDescription }])
   )
 }
-

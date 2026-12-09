@@ -1,7 +1,8 @@
 import { Trophy } from "lucide-react"
 import { cn } from "cn"
-import type { PlayoffHome } from "@/lib/playoffs"
+import type { Matchup, PlayoffHome } from "@/lib/playoffs"
 import { GameLine } from "./game-line"
+import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
 import { recordOf } from "./util"
 
@@ -9,8 +10,16 @@ const ROUND_NAMES = ["Round 1", "Semifinals", "Final"]
 
 // The championship bracket as three columns, left to right. The league re-seeds after round 1, so
 // the semifinal pairings aren't fixed halves of a tree until round 1 is played. On phones the
-// rounds scroll sideways and snap.
-export function BracketTree({ home, className }: { home: PlayoffHome; className?: string }) {
+// rounds scroll sideways and snap. With `details`, a game whose two teams are known opens them on click.
+export function BracketTree({
+  home,
+  details,
+  className,
+}: {
+  home: PlayoffHome
+  details?: (game: Matchup) => React.ReactNode
+  className?: string
+}) {
   const { bracket } = home
   const sub = (m: string) => {
     const rank = home.ranks?.[m]?.rank
@@ -33,15 +42,23 @@ export function BracketTree({ home, className }: { home: PlayoffHome; className?
                     <TeamChip manager={b.manager!} seed={b.seed} sub={`Bye. ${sub(b.manager!)}`} />
                   </div>
                 ))}
-                {r.games.map((g, j) => (
-                  <GameLine
-                    key={j}
-                    game={g}
-                    current={current}
-                    label={g.kind === "title" ? "Title game" : g.kind === "third" ? "3rd place" : undefined}
-                    sub={r.status === "played" ? undefined : sub}
-                  />
-                ))}
+                {r.games.map((g, j) => {
+                  const line = (
+                    <GameLine
+                      game={g}
+                      current={current}
+                      label={g.kind === "title" ? "Title game" : g.kind === "third" ? "3rd place" : undefined}
+                      sub={r.status === "played" ? undefined : sub}
+                    />
+                  )
+                  return details && g.a.manager && g.b.manager ? (
+                    <MatchupDetails key={j} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g)}>
+                      {line}
+                    </MatchupDetails>
+                  ) : (
+                    <div key={j}>{line}</div>
+                  )
+                })}
               </div>
             </section>
           )

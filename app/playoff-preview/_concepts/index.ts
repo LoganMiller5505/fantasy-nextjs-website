@@ -7,7 +7,7 @@ export type Concept = { key: string; name: string; blurb: string; Component: (pr
 
 export const CONCEPTS: Concept[] = [
   { key: "a", name: "The Bracket", blurb: "The bracket is the page, the toilet bowl under it", Component: A },
-  { key: "ad", name: "The Bracket + The Stakes", blurb: "This week's stakes up top, then the bracket, knockouts and toilet bowl", Component: AD },
+  { key: "ad", name: "The Bracket + Details", blurb: "The bracket with a tale of the tape on every matchup, then knockouts, toilet bowl and past champions", Component: AD },
 ]
 
 export const conceptByKey = (key: string) => CONCEPTS.find((c) => c.key === key) ?? null

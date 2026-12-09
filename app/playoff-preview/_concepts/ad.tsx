@@ -1,61 +1,42 @@
+import { Trophy } from "lucide-react"
 import type { PlayoffHome } from "@/lib/playoffs"
-import { currentMatchups } from "@/lib/playoffs"
 import { BracketTree } from "@/app/_components/playoffs/bracket-tree"
 import { HomeExtras } from "@/app/_components/playoffs/home-extras"
+import { KnockedOut } from "@/app/_components/playoffs/knocked-out"
 import { ToiletBowl } from "@/app/_components/playoffs/ladder"
-import { Coronation, KnockedOut, TaleOfTheTape } from "@/app/_components/playoffs/stakes"
+import { TaleOfTheTape } from "@/app/_components/playoffs/tale-of-the-tape"
 import { TeamChip } from "@/app/_components/playoffs/team-chip"
 import { phaseTitle } from "@/app/_components/playoffs/util"
 
-// A + D: "The Bracket" with "The Stakes" on top. A broadcast-style panel leads with what's on the
-// line this week (the biggest storyline, the rest of them, a tale of the tape for the feature game,
-// or the champion's run once it's over), then A's bracket, who's been knocked out, the toilet bowl
-// and the past champions. Every storyline is a fixed template filled in from the data
-// (lib/playoffs/context.ts).
+// A + D: A's bracket, where clicking a game opens its tale of the tape (seed, record, points per game,
+// all-time wins against each other, titles), then who's been knocked out, the toilet bowl and the
+// past champions
 export default function ConceptAD({ home }: { home: PlayoffHome }) {
   const { title, detail } = phaseTitle(home)
-  const week = home.phase.kind === "round" ? home.bracket.rounds[home.phase.round - 1].week : null
-  const feature = currentMatchups(home).find((g) => g.kind !== "third" && g.a.manager && g.b.manager)
-  const past = Object.entries({ ...home.champions, ...(home.bracket.champion ? { [home.year]: home.bracket.champion } : {}) }).sort(
+  const champion = home.bracket.champion
+  const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
     ([a], [b]) => Number(b) - Number(a)
   )
 
   return (
     <div className="space-y-12">
-      <section className="space-y-6 rounded-2xl bg-zinc-950 p-6 text-zinc-50 sm:p-8">
-        <div className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-400">
-          {home.year} Playoffs, {title}
-          {week ? `, Week ${week}` : ""}
+      <section className="space-y-5">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{home.year} Playoffs</h1>
+          <p className="text-muted-foreground">
+            <span className="font-medium text-foreground">{title}.</span> {detail}
+          </p>
         </div>
-        {home.phase.kind === "champion" ? (
-          <Coronation home={home} />
-        ) : (
-          <>
-            <div className="space-y-2">
-              <h1 className="max-w-[24ch] text-3xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">
-                {home.storylines[0] ?? title}
-              </h1>
-              <p className="text-zinc-400">{detail}</p>
-            </div>
-            {home.storylines.length > 1 && (
-              <ul className="grid gap-1 text-zinc-300 sm:grid-cols-2">
-                {home.storylines.slice(1, 7).map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
-              </ul>
-            )}
-            {feature && (
-              <div className="rounded-xl border border-zinc-800 p-4 sm:p-6">
-                <TaleOfTheTape game={feature} home={home} />
-              </div>
-            )}
-          </>
+        {champion && (
+          <div className="flex items-center gap-4 rounded-xl border border-(--highlight) p-4">
+            <Trophy className="size-8 shrink-0 text-(--highlight)" />
+            <TeamChip manager={champion} size="lg" sub={`${home.year} champion`} />
+          </div>
         )}
-      </section>
-
-      <section className="space-y-3">
-        <h2>The bracket</h2>
-        <BracketTree home={home} />
+        <div className="space-y-2">
+          <BracketTree home={home} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+          <p className="text-xs text-muted-foreground">Click a matchup for the tale of the tape.</p>
+        </div>
       </section>
 
       <KnockedOut home={home} />
