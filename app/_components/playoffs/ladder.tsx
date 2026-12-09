@@ -46,8 +46,7 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
         <div />
         {weeks.map((w) => (
           <div key={w.week} className="text-xs font-semibold">
-            Week {w.week}{" "}
-            {w.status === "next" && <span className="font-normal text-(--highlight)">up next</span>}
+            Week {w.week}
           </div>
         ))}
         <div className="text-xs font-semibold">{ladder.lastPlace ? "Final" : "Standing"}</div>
