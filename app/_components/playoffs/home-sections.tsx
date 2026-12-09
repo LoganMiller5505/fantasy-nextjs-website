@@ -76,7 +76,8 @@ export function AboutSite() {
         </div>
         <ul className="grid gap-1 sm:grid-cols-2">
           {sections.map(({ href, title, description, icon: Icon }) => (
-            <li key={href}>
+            // An odd one out on the last row sits centered under the two columns
+            <li key={href} className="sm:last:odd:col-span-2 sm:last:odd:justify-self-center">
               <Link href={href} className="group flex gap-3 rounded-lg p-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span>
