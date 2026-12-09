@@ -59,3 +59,17 @@ test("storylines: rematch and series lines come from headToHead", () => {
   const [w, l] = h.allTime
   if (w + l >= 3 && w !== l) expect(lines.some((x) => x.includes("leads the all-time series"))).toBe(true)
 })
+
+test("storylines: no title-chase lines while matchups are only projected", () => {
+  const sides = upTo(0)
+  const bracket = buildBracket(seeds, sides, weeks)
+  const lines = storylines({
+    matchups: bracket.rounds[0].games,
+    sides: all.filter((s) => s.year < 2025 || !s.playoff),
+    year: 2025,
+    ladder: buildLadder(seeds, sides, weeks),
+    phase: { kind: "clinching" },
+    champions: { 2024: "Max" }, // Max is the projected 3 seed
+  })
+  expect(lines.some((l) => l.includes("back-to-back"))).toBe(false)
+})

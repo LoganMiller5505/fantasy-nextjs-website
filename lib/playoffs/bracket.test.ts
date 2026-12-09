@@ -46,3 +46,17 @@ test("agrees with seasonResults on 2025", async () => {
   const b = buildBracket(seeds, upTo(17), weeks)
   expect([b.champion, b.runnerUp, b.third]).toEqual([r.champion, r.runnerUp, r.third])
 })
+
+// Opponents re-paired within one week, keeping each side's result (so the week stays consistent)
+const repair = (week: number, opp: Record<string, string>) =>
+  upTo(17).map((s) => (s.week_no === week && opp[s.manager] ? { ...s, opponent: opp[s.manager] } : s))
+
+test("a played round shows the games that were actually played, even when they differ from the rule", () => {
+  const swapped = repair(16, { Whieldon: "Max", Max: "Whieldon", James: "Robert", Robert: "James" })
+  const b = buildBracket(seeds, swapped, weeks)
+  expect(names(b, 1)).toEqual([["Whieldon", "Max"], ["James", "Robert"]])
+  expect(b.rounds.map((r) => r.status)).toEqual(["played", "played", "played"])
+  expect(b.rounds[1].games[0]).toMatchObject({ a: { won: true }, b: { won: false } })
+  expect(b.outIn).toMatchObject({ Max: 2, Robert: 2 })
+  expect(b.champion).toBe("James")
+})

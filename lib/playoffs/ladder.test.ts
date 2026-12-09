@@ -39,3 +39,13 @@ test("ladder tie falls back to seed", () => {
   const l = buildLadder(seeds, even, weeks)
   expect(l.weeks[1].order.map((r) => r.seed)).toEqual([8, 10, 11, 7, 9, 12])
 })
+
+test("a played week shows the games that were actually played, even when they differ from the rule", () => {
+  const opp: Record<string, string> = { Andy: "Matt", Matt: "Andy", Ethan: "Nick", Nick: "Ethan" }
+  const swapped = upTo(17).map((s) => (s.week_no === 16 && opp[s.manager] ? { ...s, opponent: opp[s.manager] } : s))
+  const l = buildLadder(seeds, swapped, weeks)
+  expect(l.weeks.map((w) => w.status)).toEqual(["played", "played", "played"])
+  expect(pairs(l, 1)).toEqual([["Andy", "Matt"], ["Nick", "Ethan"], ["Cali", "Landon"]])
+  expect(l.weeks[1].games.every((g) => g.a.won != null && g.a.won !== g.b.won)).toBe(true)
+  expect(l.lastPlace).toBe("Matt")
+})

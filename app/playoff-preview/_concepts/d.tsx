@@ -11,7 +11,8 @@ import { phaseTitle } from "@/app/_components/playoffs/util"
 // storyline, a tale of the tape, who's been knocked out, and who has won it before. Every line is
 // a fixed template filled in from the data (lib/playoffs/context.ts).
 export default function ConceptD({ home }: { home: PlayoffHome }) {
-  const { title } = phaseTitle(home)
+  const { title, detail } = phaseTitle(home)
+  const projected = home.phase.kind === "clinching"
   const week = home.phase.kind === "round" ? home.bracket.rounds[home.phase.round - 1].week : home.phase.kind === "clinching" ? home.bracket.rounds[0].week - 1 : null
   const headline = headlineFor(home)
   const feature = currentMatchups(home).find((g) => g.a.manager && g.b.manager)
@@ -31,7 +32,10 @@ export default function ConceptD({ home }: { home: PlayoffHome }) {
           <Coronation home={home} />
         ) : (
           <>
-            <h1 className="max-w-[24ch] text-3xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">{headline}</h1>
+            <div className="space-y-2">
+              <h1 className="max-w-[24ch] text-3xl font-semibold leading-tight tracking-tight text-zinc-50 sm:text-5xl">{headline}</h1>
+              <p className="text-zinc-400">{detail}</p>
+            </div>
             {home.storylines.length > 1 && (
               <ul className="grid gap-1 text-zinc-300 sm:grid-cols-2">
                 {home.storylines.slice(home.phase.kind === "clinching" ? 0 : 1, 7).map((s) => (
@@ -40,7 +44,8 @@ export default function ConceptD({ home }: { home: PlayoffHome }) {
               </ul>
             )}
             {feature && (
-              <div className="rounded-xl border border-zinc-800 p-4 sm:p-6">
+              <div className="space-y-4 rounded-xl border border-zinc-800 p-4 sm:p-6">
+                {projected && <div className="text-xs text-zinc-400">Projected Round 1 matchup if the season ended today</div>}
                 <TaleOfTheTape game={feature} home={home} />
               </div>
             )}

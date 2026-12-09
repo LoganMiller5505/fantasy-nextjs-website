@@ -16,7 +16,7 @@ export default function ConceptC({ home }: { home: PlayoffHome }) {
           <h1 className="text-3xl font-semibold tracking-tight">Road to the Title</h1>
           <p className="text-muted-foreground">
             <span className="font-medium text-foreground">{title}.</span>{" "}
-            {home.bracket.champion ? `${home.bracket.champion} won it all.` : `${alive} teams still alive. ${detail}`}
+            {home.bracket.champion ? `${home.bracket.champion} won it all.` : home.phase.kind === "clinching" ? detail : `${alive} teams still alive. ${detail}`}
           </p>
         </div>
         <Lanes home={home} />

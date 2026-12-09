@@ -1,12 +1,14 @@
 import type { Week } from "@/lib/league"
 import type { Side } from "@/app/statistics/_lib/stats"
+import { playedPairs } from "./pairs"
 import type { Ladder, LadderWeek, Matchup, Rung, Seed, Slot } from "./types"
 
 // The toilet bowl: seeds 7–12 on a ladder where a win moves you up and a loss moves you down.
 // Each week the six are ranked by bowl wins, then total bowl points, then seed (before any bowl
 // game it's seed alone), and paired 1 v 2, 3 v 4, 5 v 6. The loser of the last week's 5 v 6 game
 // finishes last. Matches every 2025 game (ladder.test.ts). A week's pairings are known as soon as
-// the week before it is scored, so the next week is always exact.
+// the week before it is scored, so the next week is always exact. A played week's games are read
+// from its rows (playedPairs), so they win over the rule if the two ever disagree.
 export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: Week[]): Ladder {
   const weeks = [...playoffWeeks].sort((a, b) => a.week_no - b.week_no)
   const bowl = seeds.slice(6, 12)
@@ -32,6 +34,7 @@ export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: W
     const s = side.get(`${week}|${r.manager}|${opponent}`)
     return { manager: r.manager, seed: r.seed, points: s?.pf ?? null, won: s?.win ?? null }
   }
+  const rung = (order: Rung[], manager: string) => order.find((r) => r.manager === manager)!
 
   const out: LadderWeek[] = []
   let previous: Rung[] | null = null
@@ -42,10 +45,12 @@ export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: W
       continue
     }
     const order = rank(previous)
-    const games: Matchup[] = [0, 2, 4].map((i) => ({
+    const rule = [0, 2, 4].map((i): [string, string] => [order[i].manager, order[i + 1].manager])
+    const pairs = playedPairs(rule.flat(), w.week_no, playoffSides, rule) ?? rule
+    const games: Matchup[] = pairs.map(([a, b]) => ({
       kind: "round",
-      a: slot(order[i], w.week_no, order[i + 1].manager),
-      b: slot(order[i + 1], w.week_no, order[i].manager),
+      a: slot(rung(order, a), w.week_no, b),
+      b: slot(rung(order, b), w.week_no, a),
     }))
     const played = games.every((g) => g.a.won != null && g.b.won != null)
     out.push({ week: w.week_no, status: played ? "played" : "next", order, games })

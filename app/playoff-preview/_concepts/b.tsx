@@ -27,7 +27,8 @@ export default function ConceptB({ home }: { home: PlayoffHome }) {
         </div>
         {byes.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            On a bye: {byes.map((b) => `${b.manager} (${b.seed})`).join(" and ")}, waiting in the semifinals.
+            {home.phase.kind === "clinching" ? "Would have byes" : "On a bye"}: {byes.map((b) => `${b.manager} (${b.seed})`).join(" and ")}
+            {home.phase.kind === "clinching" ? ", if the season ended today." : ", waiting in the semifinals."}
           </p>
         )}
       </section>

@@ -1,5 +1,6 @@
 import type { Week } from "@/lib/league"
 import type { Side } from "@/app/statistics/_lib/stats"
+import { playedPairs } from "./pairs"
 import type { Bracket, BracketRound, Matchup, RoundStatus, Seed, Slot } from "./types"
 
 // The championship bracket, worked out from the league's rules rather than read from the games:
@@ -8,7 +9,8 @@ import type { Bracket, BracketRound, Matchup, RoundStatus, Seed, Slot } from "./
 //
 // Six teams, seeds 1 and 2 on byes. Round 1 is 3 v 6 and 4 v 5. Round 2 is re-seeded: the 1 seed
 // plays the lowest seed left, the 2 seed the other. Round 3 is the title game between the semifinal
-// winners and a 3rd-place game between the semifinal losers. Scores are attached from the sides.
+// winners and a 3rd-place game between the semifinal losers. Scores are attached from the sides, and
+// once a round's rows exist its games are read from them (playedPairs), so they win over the rules.
 export function buildBracket(seeds: Seed[], playoffSides: Side[], playoffWeeks: Week[]): Bracket {
   const weeks = [...playoffWeeks].sort((a, b) => a.week_no - b.week_no)
   const seedOf = new Map(seeds.map((s) => [s.manager, s.seed]))
@@ -35,21 +37,25 @@ export function buildBracket(seeds: Seed[], playoffSides: Side[], playoffWeeks: 
 
   const [w1, w2, w3] = weeks.map((w) => w.week_no)
   const [s1, s2, s3, s4, s5, s6] = top
+  // A round's two games: as played if its rows exist, otherwise as the rules pair them
+  const pairsFor = (week: number, rule: [string, string][]) => playedPairs(rule.flat(), week, playoffSides, rule) ?? rule
 
-  const r1 = [game(w1, "round", s3, s6), game(w1, "round", s4, s5)]
+  const r1 = pairsFor(w1, [[s3, s6], [s4, s5]]).map(([a, b]) => game(w1, "round", a, b))
   const r1Done = played(r1)
 
   let r2: Matchup[]
   if (r1Done) {
     const alive = bySeed([s1, s2, ...r1.map(winner)])
-    r2 = [game(w2, "round", alive[0], alive[3]), game(w2, "round", alive[1], alive[2])]
+    r2 = pairsFor(w2, [[alive[0], alive[3]], [alive[1], alive[2]]]).map(([a, b]) => game(w2, "round", a, b))
   } else {
     r2 = [game(w2, "round", s1, tbd("Lowest remaining seed")), game(w2, "round", s2, tbd("Highest remaining seed"))]
   }
   const r2Done = r1Done && played(r2)
 
   const r3 = r2Done
-    ? [game(w3, "title", winner(r2[0]), winner(r2[1])), game(w3, "third", loser(r2[0]), loser(r2[1]))]
+    ? pairsFor(w3, [[winner(r2[0]), winner(r2[1])], [loser(r2[0]), loser(r2[1])]]).map(([a, b], i) =>
+        game(w3, i === 0 ? "title" : "third", a, b)
+      )
     : [
         game(w3, "title", tbd("Semifinal winner"), tbd("Semifinal winner")),
         game(w3, "third", tbd("Semifinal loser"), tbd("Semifinal loser")),
