@@ -94,8 +94,10 @@ One function, `getPlayoffHome({ year?, asOf? })`, built on `getStats()` / `getLe
 - **Rule check (builder's first task):** run both rules on 2025 and confirm they reproduce every week
   15–17 game in the DB (championship: Robert/Max advance, James champion, Robert 3rd. Toilet: the pairings
   listed in Intent, Matt last). If any game doesn't match, stop and report. Don't adjust the rules quietly.
-- **`clinching`** (phase "clinching" only): per team, odds of the playoffs, a bye and the toilet bowl from
-  `getCurrentRace()`, plus clinched/eliminated flags. The bracket and ladder are drawn from *current* seeds
+- **`clinching`** (phase "clinching" only): per team, odds of the playoffs, a bye and the toilet bowl, plus
+  clinched/eliminated flags. Live odds come from `getCurrentRace()`. Replay odds are rebuilt from the DB with
+  the exported `raceFromInput`, using the replayed year's own format (6 spots, 2 byes), and cached the same
+  way (user: "easy to reconstruct from the db"). The bracket and ladder are drawn from *current* seeds
   and labelled "if the season ended today".
 - **`context`** per matchup: season head-to-head and all-time head-to-head (from sides), latest power rank
   (Logan/Andy) and blurb from `POWER_RANKINGS`, regular-season PPG. Only what concepts actually render.

@@ -17,7 +17,7 @@
 - Championship: seeds 1–6, R1 is 3v6 and 4v5 (1 and 2 on byes). R2 is **re-seeded**: 1 plays the lowest remaining seed, 2 plays the other. Week 17 has the title game and a 3rd-place game between the semi losers.
 - Toilet bowl, seeds 7–12: each week, rank by bowl wins, then total bowl points (seed before any bowl game), then pair 1v2, 3v4, 5v6. The loser of week 17's 5v6 game is last place.
 - Never show made-up Andy Schefter text. Tweets only come from `getTweets()`. D's storylines are fixed templates filled in with data.
-- Never re-run the playoff-race simulation per request. Live odds come from `getCurrentRace()` in `app/statistics/_lib/data.ts`. **2025 replays show no odds.**
+- Never re-run the playoff-race simulation per request. Live odds come from `getCurrentRace()` in `app/statistics/_lib/data.ts`. Replay odds (`asOf` inside the regular season) are rebuilt from the DB with the exported `raceFromInput(format, season, remaining)` in `app/statistics/_lib/playoff-race.ts`, using the replayed year's own format (`spots: 6, byes: 2`). They're cached with `unstable_cache` keyed by `["playoff-home-race", STATS_BUILD, year, asOf]`.
 - 2026-only context (POWER_RANKINGS, replays, recaps, tweets) is never shown on a 2025 replay. Hide it, and the prototype bar says "2025 sample: no power rankings or media that year".
 - Existing home sections (video, section cards, power rankings) appear below the playoff content in every concept.
 - Every concept is usable at a 390px viewport.
@@ -259,7 +259,7 @@ test("parsePreviewParams", () => {
   - `year` defaults to `latestYear`. Live means `year === latestYear && asOf === null`.
   - League is `leagueAsOf(getStats().league, year, asOf)`, then `playedSides`.
   - Seeds come from the regular-season sides of `year`.
-  - `odds` = `getCurrentRace()` rows only when live and the phase is `clinching`, else null.
+  - `odds` (phase `clinching` only, else null): when live, `getCurrentRace()` rows. When replaying, `raceFromInput({ year, managers, division, spots: 6, byes: 2 }, season, remaining)?.rows`. Here `season` is the year's regular-season sides with week ≤ asOf, and `remaining` is the year's regular-season games after asOf, one row per game (`manager < opponent`). Wrap it in `unstable_cache` per Global Constraints.
   - `ranks` come from the latest `POWER_RANKINGS` week via `getRankings` only when live, else null.
   - `champions` come from `seasonResults` (finished seasons before `year`).
   - `content` is only fetched when live.
@@ -272,6 +272,7 @@ test("parsePreviewParams", () => {
 - [ ] **Step 3: Implement** `headToHead` and `storylines`. Then `pnpm test`. Expected: PASS.
 - [ ] **Step 4: Implement `content.ts` and `index.ts`.** Then write the check script, which prints `phase`, the bracket round pairings and ladder pairings for live, for 2025 asOf 14/15/16/17, and the number of odds rows for live. Run it with `pnpm dlx tsx --env-file=.env.local scripts/playoff-home-check.ts`. `server-only` throws outside Next, so give the script a `--conditions=react-server` flag, or stub it; use whichever works and note it in the commit. Expected:
   - live: `clinching` with 12 odds rows
+  - 2025 asOf 13: `clinching` with 12 odds rows, and every team that made 2025's top 6 has playoffs > 0
   - 2025 asOf 14: `round 1`, R1 = Max–Logan and Dillon–Robert
   - asOf 17: `champion`, champion James, lastPlace Matt
 - [ ] **Step 5:** Delete the script. Commit `feat(playoffs): context, storylines, content and getPlayoffHome`.
@@ -300,7 +301,7 @@ test("parsePreviewParams", () => {
 
 - [ ] **Step 1:** Read `node_modules/next/dist/docs/01-app/01-getting-started/03-layouts-and-pages.md` (`searchParams`, `PageProps`) and `08-caching.md`. Add `export const revalidate = 300` to both preview pages if the docs confirm it applies alongside `searchParams`; otherwise leave them dynamic.
 - [ ] **Step 2: Build the shared components, the index and `PrototypeBar`.**
-  - **Index:** for each concept (grouped by goal), links for "Live (2026)" plus 2025 replays at `asOf` 14, 15, 16 and 17, labelled "R1", "Semis", "Final", "Champion". Clinching is judged live, because 2025 replays have no odds.
+  - **Index:** for each concept (grouped by goal), links for "Live (2026)" plus 2025 replays at `asOf` 13, 14, 15, 16 and 17, labelled "Clinching", "R1", "Semis", "Final", "Champion".
   - **`PrototypeBar`:**
     - concept tabs
     - phase links
@@ -312,7 +313,7 @@ test("parsePreviewParams", () => {
   - `HomeExtras` below
   - in clinching: the label "If the season ended today", and odds badges from `home.odds` (playoffs %, `status` clinched/eliminated)
   - in champion: a champion banner on top
-- [ ] **Step 4:** `pnpm dev`, then open `/playoff-preview`, `/playoff-preview/a`, and `/playoff-preview/a?year=2025&asOf=14|15|16|17` at desktop width and at 390px (via the `run` skill or a browser). Expected:
+- [ ] **Step 4:** `pnpm dev`, then open `/playoff-preview`, `/playoff-preview/a`, and `/playoff-preview/a?year=2025&asOf=13|14|15|16|17` at desktop width and at 390px (via the `run` skill or a browser). Expected:
   - no errors
   - Cali/Nick render with initials
   - the 2025 R2 page shows Whieldon–Robert and James–Max as next
@@ -367,8 +368,8 @@ test("parsePreviewParams", () => {
   Reuse those pieces (extract them into `app/_components/playoffs/` if they're still inside concept files). Below the lead are `Ladder`, `BracketStrip` and `HomeExtras`, which stay the same in every phase.
 - [ ] **Step 2:** Browser-check `/f` across all index links.
 - [ ] **Step 3:** Run `pnpm test && pnpm lint && pnpm build`. Expected: all pass, and the build lists `/playoff-preview` and `/playoff-preview/[concept]`.
-- [ ] **Step 4:** Walk every index link (6 concepts × 5 entries) at desktop width and at 390px. Expected:
+- [ ] **Step 4:** Walk every index link (6 concepts × 6 entries) at desktop width and at 390px. Expected:
   - no console errors and no horizontal page overflow (only intentional scroll areas)
   - no 2026 content on 2025 pages
-  - no odds on 2025 pages
+  - the 2025 clinching replay shows odds
 - [ ] **Step 5: Commit** `feat(playoff-preview): concept F`, then tell the user it's ready to review, with the `/playoff-preview` URL.
