@@ -19,3 +19,15 @@ export function headToHead(sides: Side[], a: string, b: string, year: number) {
       : null,
   }
 }
+
+// How many times each manager has made the championship bracket: every season before `year`, plus
+// `year` itself for the teams in this season's bracket
+export function playoffAppearances(
+  results: { year: number; playoffTeams: string[] }[],
+  year: number,
+  bracket: string[]
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const m of [...results.filter((r) => r.year < year).flatMap((r) => r.playoffTeams), ...bracket]) out[m] = (out[m] ?? 0) + 1
+  return out
+}

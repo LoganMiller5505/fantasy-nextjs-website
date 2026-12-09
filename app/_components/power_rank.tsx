@@ -3,6 +3,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Author, PowerRankInfo } from "@/lib/power-rankings";
+import type { PlayoffStatus } from "@/lib/playoffs/status";
+import { cn } from "cn";
 
 function RankChange({ newRank, oldRank }: { newRank: number; oldRank?: number }) {
     const delta = oldRank == null ? 0 : oldRank - newRank;
@@ -15,7 +17,25 @@ function RankChange({ newRank, oldRank }: { newRank: number; oldRank?: number })
     return <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400"><Minus />0</Badge>;
 }
 
-export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, description, loganDescription, andyDescription, author }: PowerRankInfo & { author: Author }) {
+// Where the team stands in the playoffs, shown on its card while they're on
+const TONE: Record<PlayoffStatus["tone"], string> = {
+    champion: "text-(--highlight) before:bg-(--highlight)",
+    alive: "text-green-700 before:bg-green-600 dark:text-green-400 dark:before:bg-green-400",
+    safe: "text-green-700 before:bg-green-600 dark:text-green-400 dark:before:bg-green-400",
+    out: "text-muted-foreground before:bg-muted-foreground/60",
+    bowl: "text-muted-foreground before:bg-muted-foreground/60",
+    last: "text-red-600 before:bg-red-600 dark:text-red-400 dark:before:bg-red-400",
+};
+
+function StatusLine({ status }: { status: PlayoffStatus }) {
+    return (
+        <span className={cn("mt-0.5 flex items-center gap-1.5 text-xs font-medium before:size-1.5 before:rounded-full before:content-['']", TONE[status.tone])}>
+            {status.label}
+        </span>
+    );
+}
+
+export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, description, loganDescription, andyDescription, author, status }: PowerRankInfo & { author: Author; status?: PlayoffStatus }) {
     const text = (author === 'andy' ? andyDescription : loganDescription) ?? description;
     return (
         <Card>
@@ -30,6 +50,7 @@ export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, des
                             <span className="text-muted-foreground tabular-nums">#{newRank}</span> {name}
                         </CardTitle>
                         <CardDescription>{alias}</CardDescription>
+                        {status && <StatusLine status={status} />}
                     </div>
                 </div>
                 <CardAction>

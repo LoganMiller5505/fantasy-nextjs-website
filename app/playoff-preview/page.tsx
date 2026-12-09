@@ -32,7 +32,9 @@ export default async function PlayoffPreview(props: PageProps<"/playoff-preview"
             </Link>
           ))}
         </div>
-        {!home.live && <p className="px-1 text-xs text-muted-foreground">2025 sample: no power rankings that year.</p>}
+        {!home.live && (
+          <p className="px-1 text-xs text-muted-foreground">2025 sample: there were no power rankings that year, so this season&apos;s are shown to preview the layout.</p>
+        )}
       </div>
       {home.phase.kind === "regular" ? (
         <div className="space-y-1 rounded-lg border p-6">
@@ -40,7 +42,7 @@ export default async function PlayoffPreview(props: PageProps<"/playoff-preview"
           <p className="text-muted-foreground">{phaseTitle(home).detail}. Until then the home page stays as it is. Pick a 2025 view above to see the playoff page.</p>
         </div>
       ) : (
-        <PlayoffHomePage home={home} />
+        <PlayoffHomePage home={home} rankings />
       )}
     </>
   )

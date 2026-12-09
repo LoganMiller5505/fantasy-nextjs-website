@@ -106,12 +106,7 @@ export function ToiletBowl({ ladder, year }: { ladder: LadderData; year: number 
   const last = ladder.standing.find((r) => r.manager === ladder.lastPlace)
   return (
     <section className="space-y-3">
-      <div>
-        <h2>Toilet Bowl</h2>
-        <p className="text-sm text-muted-foreground">
-          Win and move up, lose and slide down. The bottom rung after Week {ladder.weeks.at(-1)?.week} is last place.
-        </p>
-      </div>
+      <h2>Toilet Bowl</h2>
       {last && (
         <div className="flex items-center gap-4 rounded-xl border border-red-600/50 p-4 dark:border-red-400/50">
           <Toilet className="size-8 shrink-0 text-red-600 dark:text-red-400" aria-hidden />

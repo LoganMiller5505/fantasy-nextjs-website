@@ -15,9 +15,10 @@ export function TaleOfTheTape({ game, home }: { game: Matchup; home: PlayoffHome
   const titles = (m: string) => Object.values(home.champions).filter((c) => c === m).length
   const rows: [string, string, string][] = [
     [String(game.a.seed ?? "-"), "Seed", String(game.b.seed ?? "-")],
-    [recordOf(home, a) ?? "-", "Record", recordOf(home, b) ?? "-"],
-    [ppg(a), "Points per game", ppg(b)],
+    [recordOf(home, a) ?? "-", "Regular Season Record", recordOf(home, b) ?? "-"],
+    [ppg(a), "Regular Season PPG", ppg(b)],
     [String(h.allTime[0]), "All-time wins vs each other", String(h.allTime[1])],
+    [String(home.appearances[a] ?? 0), "Playoff appearances", String(home.appearances[b] ?? 0)],
     [String(titles(a)), "Titles", String(titles(b))],
   ]
   return (
@@ -29,7 +30,7 @@ export function TaleOfTheTape({ game, home }: { game: Matchup; home: PlayoffHome
       {rows.map(([l, label, r]) => (
         <div key={label} className="contents">
           <span className="text-base font-semibold tabular-nums">{l}</span>
-          <span className="max-w-[10ch] text-center text-xs leading-tight text-muted-foreground">{label}</span>
+          <span className="max-w-[11ch] text-center text-xs leading-tight text-muted-foreground">{label}</span>
           <span className="text-right text-base font-semibold tabular-nums">{r}</span>
         </div>
       ))}

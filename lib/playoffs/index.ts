@@ -3,12 +3,15 @@ import { getRankings, POWER_RANKINGS } from "@/lib/power-rankings"
 import { getStats } from "@/app/statistics/_lib/data"
 import { playedSides, seasonResults, type Side } from "@/app/statistics/_lib/stats"
 import { buildBracket } from "./bracket"
+import { playoffAppearances } from "./context"
 import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
 import { seedTable } from "./seeds"
+import { playoffStatus, type PlayoffStatus } from "./status"
 import type { Bracket, Ladder, Phase, Seed } from "./types"
 
 export * from "./types"
+export type { PlayoffStatus } from "./status"
 
 // Everything a playoff home page concept draws from, for the live season or a replayed one
 export type PlayoffHome = {
@@ -21,6 +24,8 @@ export type PlayoffHome = {
   ladder: Ladder
   ranks: Record<string, { rank: number; blurb?: string }> | null // live only (power rankings are this season's)
   champions: Record<number, string> // earlier seasons' champions
+  appearances: Record<string, number> // championship brackets made, this season's included
+  status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
 
@@ -48,13 +53,11 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const phase = phaseOf(league, year)
 
   const ranks = live ? latestRanks() : null
-  const champions = Object.fromEntries(
-    seasonResults(league, sides)
-      .filter((r) => r.year < year && r.champion)
-      .map((r) => [r.year, r.champion!])
-  )
+  const results = seasonResults(league, sides)
+  const champions = Object.fromEntries(results.filter((r) => r.year < year && r.champion).map((r) => [r.year, r.champion!]))
+  const appearances = playoffAppearances(results, year, seeds.slice(0, 6).map((s) => s.manager))
 
-  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, sides }
+  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, status: playoffStatus(seeds, bracket, ladder), sides }
 }
 
 // This season's latest power rankings by manager, with Andy's blurb when there is one

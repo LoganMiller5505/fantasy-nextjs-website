@@ -6,17 +6,19 @@ import { useSearchParams } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getRankings, type Author, type PowerRankingWeek } from "@/lib/power-rankings"
+import type { PlayoffStatus } from "@/lib/playoffs/status"
 import { PowerRank } from "./power_rank"
 
-type Props = { weeks: PowerRankingWeek[] }
+// status: each team's place in the playoffs, shown on its card while they're on
+type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus> }
 
 // Reads the selected week from ?week=N, falling back to the latest week
-export function PowerRankingsFromUrl({ weeks }: Props) {
+export function PowerRankingsFromUrl({ weeks, status }: Props) {
   const week = useSearchParams().get("week")
-  return <PowerRankingsView weeks={weeks} week={week} />
+  return <PowerRankingsView weeks={weeks} week={week} status={status} />
 }
 
-export function PowerRankingsView({ weeks, week }: Props & { week?: string | null }) {
+export function PowerRankingsView({ weeks, week, status }: Props & { week?: string | null }) {
   const [author, setAuthor] = useState<Author>('andy')
   const found = weeks.findIndex((w) => String(w.week) === week)
   const index = found === -1 ? weeks.length - 1 : found
@@ -54,7 +56,7 @@ export function PowerRankingsView({ weeks, week }: Props & { week?: string | nul
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {getRankings(weeks, selected.week).map((team) => <PowerRank key={team.name} {...team} author={author} />)}
+        {getRankings(weeks, selected.week).map((team) => <PowerRank key={team.name} {...team} author={author} status={status?.[team.name]} />)}
       </div>
       <p className="text-sm text-muted-foreground">
         Power rankings are constructed by averaging Logan&apos;s rankings, Andy&apos;s rankings, and ESPN&apos;s rankings. Week 3 was the first week of power rankings.
