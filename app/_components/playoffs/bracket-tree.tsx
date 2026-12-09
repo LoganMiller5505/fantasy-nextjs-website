@@ -3,7 +3,7 @@ import { cn } from "cn"
 import type { PlayoffHome } from "@/lib/playoffs"
 import { GameLine } from "./game-line"
 import { TeamChip } from "./team-chip"
-import { oddsOf, recordOf } from "./util"
+import { recordOf } from "./util"
 
 const ROUND_NAMES = ["Round 1", "Semifinals", "Final"]
 
@@ -11,10 +11,8 @@ const ROUND_NAMES = ["Round 1", "Semifinals", "Final"]
 // the semifinal pairings aren't fixed halves of a tree until round 1 is played. On phones the
 // rounds scroll sideways and snap.
 export function BracketTree({ home, className }: { home: PlayoffHome; className?: string }) {
-  const { bracket, phase } = home
+  const { bracket } = home
   const sub = (m: string) => {
-    const odds = oddsOf(home, m)
-    if (odds) return odds.status === "clinched" ? "Clinched" : `${odds.playoffs}% to make it`
     const rank = home.ranks?.[m]?.rank
     return [recordOf(home, m), rank ? `Power #${rank}` : null].filter(Boolean).join(", ")
   }
@@ -22,7 +20,7 @@ export function BracketTree({ home, className }: { home: PlayoffHome; className?
     <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <div className="grid w-max snap-x snap-mandatory grid-cols-[repeat(3,16rem)] gap-4 sm:w-full sm:grid-cols-3">
         {bracket.rounds.map((r, i) => {
-          const current = r.status === "next" && phase.kind !== "clinching"
+          const current = r.status === "next"
           return (
             <section key={r.round} className="flex snap-start flex-col gap-3">
               <header className="flex items-baseline justify-between">

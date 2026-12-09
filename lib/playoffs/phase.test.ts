@@ -18,10 +18,10 @@ const copy2026 = (l: League): League => ({
 })
 const full = copy2026(LEAGUE_2025)
 
-test("phases", () => {
-  expect(phaseOf(full, 2026)).toEqual({ kind: "clinching" })
+test("phases: the playoff page starts once the regular season is fully scored", () => {
+  expect(phaseOf(full, 2026)).toEqual({ kind: "regular" })
   expect(phaseOf(leagueAsOf(full, 2025, 10), 2025)).toEqual({ kind: "regular" })
-  expect(phaseOf(leagueAsOf(full, 2025, 13), 2025)).toEqual({ kind: "clinching" })
+  expect(phaseOf(leagueAsOf(full, 2025, 13), 2025)).toEqual({ kind: "regular" })
   expect(phaseOf(leagueAsOf(full, 2025, 14), 2025)).toEqual({ kind: "round", round: 1 })
   expect(phaseOf(leagueAsOf(full, 2025, 15), 2025)).toEqual({ kind: "round", round: 2 })
   expect(phaseOf(leagueAsOf(full, 2025, 16), 2025)).toEqual({ kind: "round", round: 3 })

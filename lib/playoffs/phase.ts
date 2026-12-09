@@ -3,8 +3,8 @@ import type { Phase } from "./types"
 
 // Where a season stands, from which of its weeks are scored. Scores arrive once a week, together with
 // the next playoff round's games, so each phase is "last round's results, this round's matchups":
-// regular       more than one regular-season week still to score (the normal home page)
-// clinching     only the final regular-season week left
+// regular       a regular-season week still to score (the normal home page: the playoff page only
+//               takes over once the playoffs begin)
 // round N       every week before playoff round N scored, round N not yet
 // champion      the final playoff week scored
 export function phaseOf(league: League, year: number): Phase {
@@ -16,9 +16,7 @@ export function phaseOf(league: League, year: number): Phase {
   }
   const regular = weeks.filter((w) => !w.is_playoff)
   const playoff = weeks.filter((w) => w.is_playoff)
-  const left = regular.filter((w) => !scored(w.week_no))
-  if (left.length > 1) return { kind: "regular" }
-  if (left.length === 1) return left[0] === regular.at(-1) ? { kind: "clinching" } : { kind: "regular" }
+  if (regular.some((w) => !scored(w.week_no))) return { kind: "regular" }
   const next = playoff.findIndex((w) => !scored(w.week_no))
   if (next === -1) return playoff.length ? { kind: "champion" } : { kind: "regular" }
   return { kind: "round", round: (next + 1) as 1 | 2 | 3 }

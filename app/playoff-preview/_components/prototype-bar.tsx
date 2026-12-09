@@ -13,7 +13,7 @@ export function PrototypeBar({ concept, query, live }: { concept: string; query:
         <Link href="/playoff-preview" className="mr-1 whitespace-nowrap px-1 text-xs font-semibold">Prototypes</Link>
         {CONCEPTS.map((c) => (
           <Link key={c.key} href={`/playoff-preview/${c.key}${query}`} className={pill(c.key === concept)}>
-            {c.key.toUpperCase()}. {c.name}
+            {c.name}
           </Link>
         ))}
       </div>
@@ -24,7 +24,7 @@ export function PrototypeBar({ concept, query, live }: { concept: string; query:
           </Link>
         ))}
       </div>
-      {!live && <p className="px-1 text-xs text-muted-foreground">2025 sample: no power rankings or media that year.</p>}
+      {!live && <p className="px-1 text-xs text-muted-foreground">2025 sample: no power rankings that year.</p>}
     </div>
   )
 }

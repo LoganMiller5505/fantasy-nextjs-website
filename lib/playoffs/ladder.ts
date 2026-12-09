@@ -71,9 +71,14 @@ export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: W
 
   const last = out.at(-1)
   const final = last?.status === "played" ? last.games[2] : null
-  return {
-    weeks: out,
-    standing: rank(previous),
-    lastPlace: final ? (final.a.won ? final.b.manager : final.a.manager) : null,
-  }
+  const lastPlace = final ? (final.a.won ? final.b.manager : final.a.manager) : null
+  // Safe from last place: everyone outside the last week's 5 v 6 game once it's set. Before that
+  // nobody is: after week 15 a loss can leave four teams at 1-1, ranked by points not yet scored.
+  const bottom = last && last.status !== "later" ? last.games[2] : null
+  const safe = lastPlace
+    ? bowl.map((s) => s.manager).filter((m) => m !== lastPlace)
+    : bottom
+      ? bowl.map((s) => s.manager).filter((m) => m !== bottom.a.manager && m !== bottom.b.manager)
+      : []
+  return { weeks: out, standing: rank(previous), lastPlace, safe }
 }

@@ -37,7 +37,7 @@ export function storylines(input: {
   const titled = new Set(Object.values(champions))
   const lines: string[] = []
 
-  // Title-chase lines only once the matchups are real (not clinching week's projection)
+  // Title-chase lines only while there are games left to play
   if (phase.kind === "round") for (const m of alive) if (champions[year - 1] === m) lines.push(`${m} is going for back-to-back titles`)
   if (phase.kind === "round" && phase.round >= 2)
     for (const m of alive) if (!titled.has(m)) lines.push(`${m} is chasing a first title`)

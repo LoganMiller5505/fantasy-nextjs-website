@@ -26,9 +26,7 @@ export function phaseTitle(home: PlayoffHome): { title: string; detail: string }
   const week = (round: number) => bracket.rounds[round - 1]?.week
   switch (phase.kind) {
     case "regular":
-      return { title: "Regular season", detail: "The bracket takes shape in the final week" }
-    case "clinching":
-      return { title: "Clinching week", detail: `If the season ended today. Seeds lock after Week ${week(1)! - 1}` }
+      return { title: "Regular season", detail: `The playoff page takes over once Week ${week(1)! - 1} is scored` }
     case "round": {
       const name = ["Round 1", "Semifinals", "Championship"][phase.round - 1]
       return { title: name, detail: `Week ${week(phase.round)}. Results after the week is uploaded` }
@@ -40,6 +38,3 @@ export function phaseTitle(home: PlayoffHome): { title: string; detail: string }
 
 // A slot's display name: the manager, or where they'll come from
 export const slotName = (s: Slot) => s.manager ?? s.feed ?? "TBD"
-
-// Odds row for a manager in clinching week
-export const oddsOf = (home: PlayoffHome, manager: string | null) => home.odds?.find((r) => r.manager === manager) ?? null

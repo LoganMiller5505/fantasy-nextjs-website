@@ -49,3 +49,13 @@ test("a played week shows the games that were actually played, even when they di
   expect(l.weeks[1].games.every((g) => g.a.won != null && g.a.won !== g.b.won)).toBe(true)
   expect(l.lastPlace).toBe("Matt")
 })
+
+test("safe from last place: nobody until the last week's pairings are set, then everyone outside the 5 v 6 game", () => {
+  // After week 15 any team can still drop to the bottom two (a loss leaves up to four teams at 1-1,
+  // ranked by points not yet scored), so nobody is safe
+  expect(buildLadder(seeds, [], weeks).safe).toEqual([])
+  expect(buildLadder(seeds, upTo(15), weeks).safe).toEqual([])
+  // Week 17's 5 v 6 game is Matt v Cali: one of them finishes last
+  expect(buildLadder(seeds, upTo(16), weeks).safe.sort()).toEqual(["Andy", "Ethan", "Landon", "Nick"])
+  expect(buildLadder(seeds, upTo(17), weeks).safe.sort()).toEqual(["Andy", "Cali", "Ethan", "Landon", "Nick"])
+})

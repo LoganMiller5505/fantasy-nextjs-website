@@ -2,7 +2,7 @@ import { Trophy } from "lucide-react"
 import type { PlayoffHome } from "@/lib/playoffs"
 import { BracketTree } from "@/app/_components/playoffs/bracket-tree"
 import { HomeExtras } from "@/app/_components/playoffs/home-extras"
-import { Ladder } from "@/app/_components/playoffs/ladder"
+import { ToiletBowl } from "@/app/_components/playoffs/ladder"
 import { TeamChip } from "@/app/_components/playoffs/team-chip"
 import { phaseTitle } from "@/app/_components/playoffs/util"
 
@@ -13,13 +13,11 @@ export default function ConceptA({ home }: { home: PlayoffHome }) {
   return (
     <div className="space-y-12">
       <section className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">{home.year} Playoffs</h1>
-            <p className="text-muted-foreground">
-              <span className="font-medium text-foreground">{title}.</span> {detail}
-            </p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{home.year} Playoffs</h1>
+          <p className="text-muted-foreground">
+            <span className="font-medium text-foreground">{title}.</span> {detail}
+          </p>
         </div>
         {champion && (
           <div className="flex items-center gap-4 rounded-xl border border-(--highlight) p-4">
@@ -30,13 +28,7 @@ export default function ConceptA({ home }: { home: PlayoffHome }) {
         <BracketTree home={home} />
       </section>
 
-      <section className="space-y-3">
-        <div>
-          <h2>Toilet Bowl</h2>
-          <p className="text-sm text-muted-foreground">Win and move up, lose and slide down. The bottom rung after Week {home.ladder.weeks.at(-1)?.week} is last place.</p>
-        </div>
-        <Ladder ladder={home.ladder} projected={home.phase.kind === "clinching"} />
-      </section>
+      <ToiletBowl ladder={home.ladder} />
 
       <HomeExtras rankings={home.live} />
     </div>

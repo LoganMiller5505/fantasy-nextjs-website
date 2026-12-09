@@ -29,8 +29,7 @@ const BUILD = process.env.NODE_ENV === "development" ? `dev-${Date.now()}` : (pr
 
 const fingerprint = (value: unknown) => createHash("sha1").update(JSON.stringify(value)).digest("hex")
 
-// Also used by lib/playoffs, for the odds of a replayed season
-export const kept = <T>(key: string[], compute: () => T) => unstable_cache(async () => compute(), ["playoff-race", BUILD, ...key])()
+const kept = <T>(key: string[], compute: () => T) => unstable_cache(async () => compute(), ["playoff-race", BUILD, ...key])()
 
 // What the odds now depend on: every season (the latest finished one sets the playoff format)
 const leagueKey = (league: League) => fingerprint([league.teams, league.weeks, league.games])

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Toilet } from "lucide-react"
+import { ArrowDown, ArrowUp, ShieldCheck, Toilet } from "lucide-react"
 import { cn } from "cn"
 import type { Ladder as LadderData, Rung, Slot } from "@/lib/playoffs"
 import { TeamChip } from "./team-chip"
@@ -10,6 +10,14 @@ function Move({ move }: { move: Rung["move"] }) {
   if (move === "up") return <ArrowUp className="size-3.5 text-green-600 dark:text-green-400" aria-label="Moved up" />
   if (move === "down") return <ArrowDown className="size-3.5 text-red-600 dark:text-red-400" aria-label="Moved down" />
   return <span className="size-3.5" />
+}
+
+function SafeBadge() {
+  return (
+    <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-green-600/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-green-700 dark:text-green-400">
+      <ShieldCheck className="size-3" aria-hidden /> Safe
+    </span>
+  )
 }
 
 function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
@@ -26,10 +34,12 @@ function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
 
 // The toilet bowl as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
-// last week is last place.
-// `projected`: seeds aren't final yet (clinching week), so week 15's pairings are if it ended today
-export function Ladder({ ladder, projected, className }: { ladder: LadderData; projected?: boolean; className?: string }) {
+// last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
+export function Ladder({ ladder, className }: { ladder: LadderData; className?: string }) {
   const weeks = ladder.weeks.filter((w) => w.status !== "later")
+  const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
+  const lastWeek = ladder.weeks.at(-1)
+  const bottom = lastWeek?.status === "next" ? lastWeek.games[2] : null
   return (
     <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
@@ -37,8 +47,7 @@ export function Ladder({ ladder, projected, className }: { ladder: LadderData; p
         {weeks.map((w) => (
           <div key={w.week} className="text-xs font-semibold">
             Week {w.week}{" "}
-            {w.status === "next" &&
-              (projected ? <span className="font-normal text-muted-foreground">if it ended today</span> : <span className="font-normal text-(--highlight)">up next</span>)}
+            {w.status === "next" && <span className="font-normal text-(--highlight)">up next</span>}
           </div>
         ))}
         <div className="text-xs font-semibold">{ladder.lastPlace ? "Final" : "Standing"}</div>
@@ -54,7 +63,8 @@ export function Ladder({ ladder, projected, className }: { ladder: LadderData; p
         {weeks.map((w) => (
           <div key={w.week} className="grid grid-rows-3 gap-1.5">
             {w.games.map((g, i) => (
-              <div key={i} className={cn("rounded-lg border bg-card text-sm", w.status === "next" && !projected && "border-(--highlight)")}>
+              <div key={i} className={cn("rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                {g === bottom && <div className="border-b px-2 py-0.5 text-[0.7rem] text-muted-foreground">Loser finishes last</div>}
                 <Cell slot={g.a} rung={w.order[i * 2]} />
                 <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
               </div>
@@ -66,15 +76,40 @@ export function Ladder({ ladder, projected, className }: { ladder: LadderData; p
             <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
               <Move move={r.move} />
               <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses} in the bowl`} />
+              {safe.has(r.manager) && <SafeBadge />}
             </div>
           ))}
         </div>
       </div>
-      {ladder.lastPlace && (
-        <p className="mt-3 flex items-center gap-2 text-sm">
-          <Toilet className="size-4" /> <span className="font-semibold">{ladder.lastPlace}</span> finished last
-        </p>
-      )}
+      <p className="mt-3 flex items-center gap-2 text-sm">
+        {ladder.lastPlace ? (
+          <>
+            <Toilet className="size-4" /> <span className="font-semibold">{ladder.lastPlace}</span> finished last
+          </>
+        ) : bottom ? (
+          <>
+            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} play for last place in Week {lastWeek!.week}.
+          </>
+        ) : (
+          <span className="text-muted-foreground">Nobody is safe from last place until Week {ladder.weeks.at(-2)?.week} is scored.</span>
+        )}
+      </p>
     </div>
+  )
+}
+
+// The toilet bowl with its heading, as it sits under the bracket
+export function ToiletBowl({ ladder }: { ladder: LadderData }) {
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2>Toilet Bowl</h2>
+        <p className="text-sm text-muted-foreground">
+          Win and move up, lose and slide down. The bottom rung after Week {ladder.weeks.at(-1)?.week} is last place.
+        </p>
+      </div>
+      <Ladder ladder={ladder} />
+    </section>
   )
 }

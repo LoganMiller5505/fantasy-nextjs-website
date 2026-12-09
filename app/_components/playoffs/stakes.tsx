@@ -1,11 +1,10 @@
-import { Toilet, Trophy } from "lucide-react"
-import { cn } from "cn"
+import { Trophy } from "lucide-react"
 import type { Matchup, PlayoffHome } from "@/lib/playoffs"
 import { headToHead } from "@/lib/playoffs/context"
 import { TeamChip } from "./team-chip"
 import { fmt, recordOf, seedOf } from "./util"
 
-// Pieces of the "stakes" concept (D), also used by "Week by Week" (F)
+// Pieces of the "stakes" panel: the tale of the tape, the knocked-out stamps and the coronation
 
 // Two teams side by side with their numbers between them
 export function TaleOfTheTape({ game, home }: { game: Matchup; home: PlayoffHome }) {
@@ -40,33 +39,25 @@ export function TaleOfTheTape({ game, home }: { game: Matchup; home: PlayoffHome
   )
 }
 
-// The title game and the last-place game, side by side
-export function FinalFaceoffs({ home, className }: { home: PlayoffHome; className?: string }) {
-  const title = home.bracket.rounds[2].games.find((g) => g.kind === "title")!
-  const bottom = home.ladder.weeks[2]?.games[2]
-  const box = (icon: React.ReactNode, label: string, game: Matchup | undefined) => (
-    <div className="space-y-3 rounded-xl border p-4">
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        {icon}
-        {label}
-      </div>
-      {game ? (
-        [game.a, game.b].map((s, i) => (
-          <div key={i} className={cn("flex items-center justify-between gap-2", s.won === false && "opacity-50", s.won && "font-semibold")}>
-            {s.manager ? <TeamChip manager={s.manager} seed={s.seed} size="md" /> : <span className="italic text-muted-foreground">{s.feed}</span>}
-            {s.points != null && <span className="text-xl tabular-nums">{fmt(s.points)}</span>}
-          </div>
-        ))
-      ) : (
-        <p className="text-sm text-muted-foreground">Set after Week {(home.ladder.weeks[1]?.week ?? 16)}</p>
-      )}
-    </div>
-  )
+// Teams knocked out of the title hunt so far, each stamped with the round it happened in (the
+// runner-up isn't "knocked out", they lost the final)
+export function KnockedOut({ home }: { home: PlayoffHome }) {
+  const out = Object.entries(home.bracket.outIn).filter(([m]) => m !== home.bracket.runnerUp)
+  if (!out.length) return null
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
-      {box(<Trophy className="size-4 text-(--highlight)" />, "For the title", title)}
-      {box(<Toilet className="size-4" />, "To stay out of last place", bottom)}
-    </div>
+    <section className="space-y-3">
+      <h2>Knocked out</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {out.map(([m, round]) => (
+        <div key={m} className="relative overflow-hidden rounded-lg border p-3">
+          <TeamChip manager={m} seed={seedOf(home, m)?.seed} muted />
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 -rotate-6 rounded border-2 border-red-600/70 px-1.5 text-[0.65rem] font-bold uppercase text-red-600/80 dark:border-red-400/70 dark:text-red-400/80">
+            Eliminated, R{round}
+          </span>
+        </div>
+      ))}
+      </div>
+    </section>
   )
 }
 
