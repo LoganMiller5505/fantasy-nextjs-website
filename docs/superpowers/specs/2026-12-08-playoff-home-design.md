@@ -186,6 +186,12 @@ Two candidates remain in the preview: **A, "The Bracket"**, and **A + D, "The Br
   coronation) is gone. Seed, record, points per game, all-time wins against each other and titles appear only when
   someone clicks a matchup in the bracket (a popover).
 
+**Winner: A + D, "The Bracket + Details"** (picked 2026-12-09). It now lives at `app/_components/playoffs/playoff-home.tsx`,
+and `app/page.tsx` renders it whenever the live season's phase isn't `regular`. If the playoff data can't be read,
+the page falls back to the regular home page. Concept A and the concept switcher are deleted.
+`/playoff-preview` stays for now: it renders the shipped page live or replayed on 2025, so it can be checked before
+the playoffs reach the home page. Delete it once it's no longer needed.
+
 ### 4. Shipping the winner (after the user picks)
 
 Move the chosen concept into `app/page.tsx` behind the phase check (`"regular"` keeps today's home page),

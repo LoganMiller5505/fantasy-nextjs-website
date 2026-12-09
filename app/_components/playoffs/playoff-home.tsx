@@ -1,17 +1,18 @@
 import { Trophy } from "lucide-react"
 import type { PlayoffHome } from "@/lib/playoffs"
-import { BracketTree } from "@/app/_components/playoffs/bracket-tree"
-import { HomeExtras } from "@/app/_components/playoffs/home-extras"
-import { KnockedOut } from "@/app/_components/playoffs/knocked-out"
-import { ToiletBowl } from "@/app/_components/playoffs/ladder"
-import { TaleOfTheTape } from "@/app/_components/playoffs/tale-of-the-tape"
-import { TeamChip } from "@/app/_components/playoffs/team-chip"
-import { phaseTitle } from "@/app/_components/playoffs/util"
+import { BracketTree } from "./bracket-tree"
+import { Rankings, SectionCards, Welcome } from "./home-sections"
+import { KnockedOut } from "./knocked-out"
+import { ToiletBowl } from "./ladder"
+import { TaleOfTheTape } from "./tale-of-the-tape"
+import { TeamChip } from "./team-chip"
+import { phaseTitle } from "./util"
 
-// A + D: A's bracket, where clicking a game opens its tale of the tape (seed, record, points per game,
-// all-time wins against each other, titles), then who's been knocked out, the toilet bowl and the
-// past champions
-export default function ConceptAD({ home }: { home: PlayoffHome }) {
+// The home page once the playoffs begin: the bracket, where clicking a game opens its tale of the tape
+// (seed, record, points per game, all-time wins against each other, titles), then who's been knocked
+// out, the toilet bowl, the past champions and the everyday sections. Power rankings only show for the
+// live season (a replayed season would get this season's).
+export function PlayoffHomePage({ home }: { home: PlayoffHome }) {
   const { title, detail } = phaseTitle(home)
   const champion = home.bracket.champion
   const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
@@ -54,7 +55,9 @@ export default function ConceptAD({ home }: { home: PlayoffHome }) {
         </section>
       )}
 
-      <HomeExtras rankings={home.live} />
+      <SectionCards />
+      {home.live && <Rankings />}
+      <Welcome heading="h2" />
     </div>
   )
 }

@@ -1,36 +1,47 @@
 import Link from "next/link"
-import { CONCEPTS } from "./_concepts"
-import { PHASES } from "./_components/phases"
+import { cn } from "cn"
+import { getPlayoffHome, playoffSeasons } from "@/lib/playoffs"
+import { parsePreviewParams } from "@/lib/playoffs/phase"
+import { PlayoffHomePage } from "@/app/_components/playoffs/playoff-home"
+import { phaseTitle } from "@/app/_components/playoffs/util"
 
-// Index of the playoff home page prototypes: each concept, live and replayed on 2025
-export default function PlayoffPreviewIndex() {
+// The home page's playoff view, live or replayed on 2025 week by week, so it can be checked before the
+// playoffs reach the home page. Not linked from the site.
+const PHASES = [
+  { label: "Live", query: "" },
+  { label: "2025 Round 1", query: "?year=2025&asOf=14" },
+  { label: "2025 Semis", query: "?year=2025&asOf=15" },
+  { label: "2025 Final", query: "?year=2025&asOf=16" },
+  { label: "2025 Champion", query: "?year=2025&asOf=17" },
+]
+
+export default async function PlayoffPreview(props: PageProps<"/playoff-preview">) {
+  const { year, asOf } = parsePreviewParams(await props.searchParams, await playoffSeasons())
+  const home = await getPlayoffHome({ year, asOf })
+  const query = home.live ? "" : `?year=${home.year}${home.asOf != null ? `&asOf=${home.asOf}` : ""}`
+  const pill = (active: boolean) =>
+    cn("whitespace-nowrap rounded-md px-2 py-1 text-xs", active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")
   return (
-    <div className="space-y-8">
-      <div className="space-y-1">
-        <h1>Playoff home page prototypes</h1>
-        <p className="text-muted-foreground">
-          The playoff page takes over once the regular season is fully scored. Each concept can be viewed live or replayed on 2025, week by week.
-        </p>
+    <>
+      <div className="mb-8 space-y-2 rounded-lg border border-dashed p-2">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          <span className="mr-1 whitespace-nowrap px-1 text-xs font-semibold">Playoff preview</span>
+          {PHASES.map((p) => (
+            <Link key={p.label} href={`/playoff-preview${p.query}`} className={pill(p.query === query)}>
+              {p.label}
+            </Link>
+          ))}
+        </div>
+        {!home.live && <p className="px-1 text-xs text-muted-foreground">2025 sample: no power rankings that year.</p>}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {CONCEPTS.map((c) => (
-          <div key={c.key} className="space-y-2 rounded-lg border p-4">
-            <div>
-              <Link href={`/playoff-preview/${c.key}`} className="font-semibold hover:underline">
-                {c.name}
-              </Link>
-              <p className="text-sm text-muted-foreground">{c.blurb}</p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {PHASES.map((p) => (
-                <Link key={p.label} href={`/playoff-preview/${c.key}${p.query}`} className="rounded-md bg-muted px-2 py-1 text-xs hover:bg-muted/70">
-                  {p.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+      {home.phase.kind === "regular" ? (
+        <div className="space-y-1 rounded-lg border p-6">
+          <h1 className="text-xl font-semibold">{home.year} {phaseTitle(home).title.toLowerCase()}</h1>
+          <p className="text-muted-foreground">{phaseTitle(home).detail}. Until then the home page stays as it is. Pick a 2025 view above to see the playoff page.</p>
+        </div>
+      ) : (
+        <PlayoffHomePage home={home} />
+      )}
+    </>
   )
 }
