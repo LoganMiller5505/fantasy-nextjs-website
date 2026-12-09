@@ -23,7 +23,8 @@ async function playoffs(): Promise<PlayoffHome | null> {
   try {
     return await getPlayoffHome({ year: null, asOf: null })
   } catch (e) {
-    console.error("Home page: couldn't load the playoffs, showing the regular home page", e)
+    // Just the error's name: a database error can carry connection details
+    console.error("Home page: couldn't load the playoffs, showing the regular home page:", e instanceof Error ? e.name : "unknown error")
     return null
   }
 }
