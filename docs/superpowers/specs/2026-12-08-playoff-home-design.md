@@ -25,8 +25,9 @@ for the playoffs, prototyped so they can compare them and pick one to ship.
   other. R3 is the final plus a 3rd-place game between the semi losers. (R1 losers also play placement
   games in weeks 16–17. Ignore them.)
 - **Toilet bowl, seeds 7–12, "win and you move up, lose and you move down"** (user). Worked out from 2025,
-  and it fits all three weeks exactly: **each week, rank the six by bowl wins, then total bowl points
-  (seed before any bowl games), then pair 1v2, 3v4, 5v6.** Week 15 is 7v8, 9v10, 11v12. The **loser of
+  and it fits all three weeks exactly: **week 15 is 7v8, 9v10, 11v12; each later week's order is the
+  three winners (top game first), then the three losers (top game first), paired 1v2, 3v4, 5v6. Points
+  never matter** (corrected 2026-12-09: a wins-then-points reading also fit 2025 but was wrong). The **loser of
   the final week's 5v6 game is last place** (2025: Matt). It's a **ladder, not a tree**, and concepts must
   draw it as one.
 - 2026's playoff weeks (15–17) already exist in `league.week`, and week 14 has 12 unscored rows. Phase

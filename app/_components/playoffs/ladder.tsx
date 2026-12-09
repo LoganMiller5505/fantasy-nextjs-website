@@ -87,8 +87,13 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
             <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
             {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} play for last place in Week {lastWeek!.week}.
           </>
+        ) : ladder.safe.length ? (
+          <>
+            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            {ladder.safe.join(" and ")} {ladder.safe.length === 1 ? "is" : "are"} safe from last place. Everyone else can still finish last.
+          </>
         ) : (
-          <span className="text-muted-foreground">Nobody is safe from last place until Week {ladder.weeks.at(-2)?.week} is scored.</span>
+          <span className="text-muted-foreground">Nobody is safe from last place yet.</span>
         )}
       </p>
     </div>

@@ -8,7 +8,7 @@ test("2025 ladder reproduces all nine games", () => {
   const l = buildLadder(seeds, upTo(17), weeks)
   expect(pairs(l, 0)).toEqual([["Ethan", "Andy"], ["Cali", "Nick"], ["Matt", "Landon"]])
   expect(pairs(l, 1)).toEqual([["Andy", "Nick"], ["Matt", "Ethan"], ["Cali", "Landon"]])
-  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Nick", "Landon"], ["Matt", "Cali"]])
+  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Landon", "Nick"], ["Matt", "Cali"]])
   // Every game has a result attached, so every pairing matched a real game
   expect(l.weeks.flatMap((w) => w.games).every((g) => g.a.won != null && g.a.won !== g.b.won)).toBe(true)
   expect(l.lastPlace).toBe("Matt")
@@ -20,7 +20,7 @@ test("2025 ladder reproduces all nine games", () => {
 test("next week's pairing is exact after scores land", () => {
   const l = buildLadder(seeds, upTo(16), weeks)
   expect(l.weeks.map((w) => w.status)).toEqual(["played", "played", "next"])
-  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Nick", "Landon"], ["Matt", "Cali"]])
+  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Landon", "Nick"], ["Matt", "Cali"]])
   expect(l.weeks[2].games[0].a.points).toBeNull()
   expect(l.lastPlace).toBeNull()
 })
@@ -32,12 +32,11 @@ test("before the bowl: week 15 pairs by seed, later weeks unknown", () => {
   expect(l.weeks[1].games).toEqual([])
 })
 
-test("ladder tie falls back to seed", () => {
-  // Every bowl side in week 15 scored 100: wins split, points tie, so the order is winners by seed then losers by seed
-  const bowl = new Set(seeds.slice(6).map((s) => s.manager))
-  const even = upTo(15).filter((s) => bowl.has(s.manager)).map((s) => ({ ...s, pf: 100 }))
-  const l = buildLadder(seeds, even, weeks)
-  expect(l.weeks[1].order.map((r) => r.seed)).toEqual([8, 10, 11, 7, 9, 12])
+test("points never move anyone: the order is set by results alone", () => {
+  // Nick loses the Week 16 top game with a tiny score. He still only drops to the middle game.
+  const low = upTo(16).map((s) => (s.week_no === 16 && s.manager === "Nick" ? { ...s, pf: 10 } : s))
+  const l = buildLadder(seeds, low, weeks)
+  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Landon", "Nick"], ["Matt", "Cali"]])
 })
 
 test("a played week shows the games that were actually played, even when they differ from the rule", () => {
@@ -50,12 +49,11 @@ test("a played week shows the games that were actually played, even when they di
   expect(l.lastPlace).toBe("Matt")
 })
 
-test("safe from last place: nobody until the last week's pairings are set, then everyone outside the 5 v 6 game", () => {
-  // After week 15 any team can still drop to the bottom two (a loss leaves up to four teams at 1-1,
-  // ranked by points not yet scored), so nobody is safe
+test("safe from last place: whoever can no longer reach the last week's bottom game", () => {
   expect(buildLadder(seeds, [], weeks).safe).toEqual([])
-  expect(buildLadder(seeds, upTo(15), weeks).safe).toEqual([])
-  // Week 17's 5 v 6 game is Matt v Cali: one of them finishes last
+  // Week 16's top game (Andy v Nick) can only feed Week 17's top two games
+  expect(buildLadder(seeds, upTo(15), weeks).safe.sort()).toEqual(["Andy", "Nick"])
+  // Week 17's bottom game is Matt v Cali: one of them finishes last
   expect(buildLadder(seeds, upTo(16), weeks).safe.sort()).toEqual(["Andy", "Ethan", "Landon", "Nick"])
   expect(buildLadder(seeds, upTo(17), weeks).safe.sort()).toEqual(["Andy", "Cali", "Ethan", "Landon", "Nick"])
 })
