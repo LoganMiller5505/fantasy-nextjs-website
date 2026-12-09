@@ -28,7 +28,7 @@ export default function ConceptA({ home }: { home: PlayoffHome }) {
         <BracketTree home={home} />
       </section>
 
-      <ToiletBowl ladder={home.ladder} />
+      <ToiletBowl ladder={home.ladder} year={home.year} />
 
       <HomeExtras rankings={home.live} />
     </div>

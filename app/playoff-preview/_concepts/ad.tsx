@@ -60,7 +60,7 @@ export default function ConceptAD({ home }: { home: PlayoffHome }) {
 
       <KnockedOut home={home} />
 
-      <ToiletBowl ladder={home.ladder} />
+      <ToiletBowl ladder={home.ladder} year={home.year} />
 
       {past.length > 0 && (
         <section className="space-y-3">

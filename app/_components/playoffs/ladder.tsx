@@ -82,11 +82,7 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
         </div>
       </div>
       <p className="mt-3 flex items-center gap-2 text-sm">
-        {ladder.lastPlace ? (
-          <>
-            <Toilet className="size-4" /> <span className="font-semibold">{ladder.lastPlace}</span> finished last
-          </>
-        ) : bottom ? (
+        {ladder.lastPlace ? null : bottom ? (
           <>
             <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
             {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} play for last place in Week {lastWeek!.week}.
@@ -99,8 +95,10 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
   )
 }
 
-// The toilet bowl with its heading, as it sits under the bracket
-export function ToiletBowl({ ladder }: { ladder: LadderData }) {
+// The toilet bowl with its heading, as it sits under the bracket. Once it's settled, last place gets a
+// banner to match the champion's.
+export function ToiletBowl({ ladder, year }: { ladder: LadderData; year: number }) {
+  const last = ladder.standing.find((r) => r.manager === ladder.lastPlace)
   return (
     <section className="space-y-3">
       <div>
@@ -109,6 +107,12 @@ export function ToiletBowl({ ladder }: { ladder: LadderData }) {
           Win and move up, lose and slide down. The bottom rung after Week {ladder.weeks.at(-1)?.week} is last place.
         </p>
       </div>
+      {last && (
+        <div className="flex items-center gap-4 rounded-xl border border-red-600/50 p-4 dark:border-red-400/50">
+          <Toilet className="size-8 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
+          <TeamChip manager={last.manager} size="lg" sub={`${year} last place, ${last.wins}-${last.losses} in the bowl`} />
+        </div>
+      )}
       <Ladder ladder={ladder} />
     </section>
   )
