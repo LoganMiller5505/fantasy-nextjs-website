@@ -1,8 +1,11 @@
 import type { Week } from "@/lib/league"
+import type { Side } from "@/app/statistics/_lib/stats"
+import { fifthPlaceWeeks } from "./standings"
 import type { Bracket, Ladder, Matchup, Seed } from "./types"
 
 // One team's way through the championship bracket or the toilet bowl, game by game, for the champion
-// and last-place cards. Only played games (and a Round 1 bye) are listed.
+// and last-place cards and the final standings' details. Only played games (and a Round 1 bye) are
+// listed.
 export type RunGame = {
   label: string
   week: number
@@ -64,4 +67,49 @@ export function seasonEnd(seed: Seed, run: RunGame[]): SeasonEnd {
     points,
     ppg: played.length ? perGame / played.length : 0,
   }
+}
+
+// A Round 1 loser's games after Round 1, against the other Round 1 loser: the ones that decide 5th
+// place, and any after those as consolation games
+function fifthPlaceRun(input: { year: number; seeds: Seed[]; playoffSides: Side[]; playoffWeeks: Week[] }, manager: string): RunGame[] {
+  const { year, seeds, playoffSides, playoffWeeks } = input
+  const counted = fifthPlaceWeeks(year, playoffWeeks)
+  const first = Math.min(...playoffWeeks.map((w) => w.week_no))
+  return playoffSides
+    .filter((s) => s.manager === manager && s.week_no > first)
+    .sort((a, b) => a.week_no - b.week_no)
+    .map((s) => ({
+      label: counted.includes(s.week_no) ? "5th-place game" : "Consolation",
+      week: s.week_no,
+      double: s.double,
+      bye: false,
+      opponent: s.opponent,
+      opponentSeed: seeds.find((x) => x.manager === s.opponent)?.seed ?? null,
+      points: s.pf,
+      against: s.pa,
+      won: s.win,
+    }))
+}
+
+// Every team's season end: bracket teams through the bracket (Round 1 losers on into the 5th-place
+// games), the rest through the toilet bowl
+export function seasonEnds(input: {
+  year: number
+  seeds: Seed[]
+  bracket: Bracket
+  ladder: Ladder
+  playoffSides: Side[]
+  playoffWeeks: Week[]
+}): Record<string, SeasonEnd> {
+  const { seeds, bracket, ladder, playoffWeeks } = input
+  return Object.fromEntries(
+    seeds.map((seed) => {
+      const m = seed.manager
+      const run =
+        seed.seed <= 6
+          ? [...bracketRun(bracket, playoffWeeks, m), ...(bracket.outIn[m] === 1 ? fifthPlaceRun(input, m) : [])]
+          : bowlRun(ladder, playoffWeeks, m)
+      return [m, seasonEnd(seed, run)]
+    })
+  )
 }

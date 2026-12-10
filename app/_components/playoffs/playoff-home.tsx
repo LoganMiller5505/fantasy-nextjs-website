@@ -30,8 +30,8 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
     <div className="space-y-12">
       <section className="space-y-5">
         <h1 className="text-3xl font-semibold tracking-tight">{home.year} Playoffs</h1>
-        {home.ends.champion && <SeasonEndCard end={home.ends.champion} kind="champion" year={home.year} />}
-        {home.ends.last && <SeasonEndCard end={home.ends.last} kind="last" year={home.year} />}
+        {home.standings && champion && <SeasonEndCard end={home.ends[champion]} kind="champion" year={home.year} />}
+        {home.standings && home.ladder.lastPlace && <SeasonEndCard end={home.ends[home.ladder.lastPlace]} kind="last" year={home.year} />}
         {!home.standings && bracket}
       </section>
 

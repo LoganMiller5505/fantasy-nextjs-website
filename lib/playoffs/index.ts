@@ -8,7 +8,7 @@ import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
 import { seedTable } from "./seeds"
 import { finalStandings, type FinalPlace } from "./standings"
-import { bowlRun, bracketRun, seasonEnd, type SeasonEnd } from "./run"
+import { seasonEnds, type SeasonEnd } from "./run"
 import { playoffStatus, type PlayoffStatus } from "./status"
 import type { Bracket, Ladder, Phase, Seed } from "./types"
 
@@ -31,7 +31,7 @@ export type PlayoffHome = {
   appearances: Record<string, number> // championship brackets made, this season's included
   standings: FinalPlace[] | null // places 1-12, once the season is over
   status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
-  ends: { champion: SeasonEnd | null; last: SeasonEnd | null } // how the champion and last place got there
+  ends: Record<string, SeasonEnd> // each team's regular season and run through the bracket or the toilet bowl
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
 
@@ -65,13 +65,7 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
 
   const standings = finalStandings({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
   const status = playoffStatus(seeds, bracket, ladder)
-  const seedOf = (m: string | null) => seeds.find((s) => s.manager === m)
-  const championSeed = seedOf(bracket.champion)
-  const lastSeed = seedOf(ladder.lastPlace)
-  const ends = {
-    champion: championSeed ? seasonEnd(championSeed, bracketRun(bracket, playoffWeeks, championSeed.manager)) : null,
-    last: lastSeed ? seasonEnd(lastSeed, bowlRun(ladder, playoffWeeks, lastSeed.manager)) : null,
-  }
+  const ends = seasonEnds({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
   return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, standings, status, ends, sides }
 }
 

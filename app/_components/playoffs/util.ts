@@ -18,6 +18,8 @@ export const recordOf = (home: PlayoffHome, manager: string | null) => {
   return s ? `${s.wins}-${s.losses}` : null
 }
 
+export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`
+
 export const fmt = (points: number | null) => (points == null ? null : points.toFixed(2))
 
 // The current phase in words, for banners and headings

@@ -4,6 +4,13 @@ import type { Bracket, Ladder, Seed } from "./types"
 
 export type FinalPlace = { place: number; manager: string; seed: number }
 
+// The weeks whose games between the Round 1 losers decide 5th place: Weeks 16 and 17 through 2025,
+// Week 16 alone from 2026
+export function fifthPlaceWeeks(year: number, playoffWeeks: Week[]): number[] {
+  const weeks = [...playoffWeeks].sort((a, b) => a.week_no - b.week_no).map((w) => w.week_no)
+  return year <= 2025 ? weeks.slice(1) : weeks.slice(1, 2)
+}
+
 // The season's final places 1-12, once the last playoff week is played:
 // 1-4   the title game and the 3rd-place game
 // 5-6   the two Round 1 losers, who play each other after Round 1. Through 2025 their Week 16 and 17
@@ -24,8 +31,7 @@ export function finalStandings(input: {
   const fourth = semis.find((m) => m !== bracket.third)!
 
   // The Round 1 losers, best first. Ties (or no rows) fall back to seed.
-  const weeks = [...playoffWeeks].sort((a, b) => a.week_no - b.week_no).map((w) => w.week_no)
-  const counted = year <= 2025 ? weeks.slice(1) : weeks.slice(1, 2)
+  const counted = fifthPlaceWeeks(year, playoffWeeks)
   const [x, y] = Object.keys(bracket.outIn).filter((m) => bracket.outIn[m] === 1)
   const rows = playoffSides.filter((s) => s.manager === x && s.opponent === y && counted.includes(s.week_no))
   const margin = rows.reduce((t, s) => t + s.pf - s.pa, 0)

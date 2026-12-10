@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { bowlRun, bracketRun, seasonEnd } from "./run"
+import { bowlRun, bracketRun, seasonEnd, seasonEnds } from "./run"
 import { seeds2025 as seeds, upTo, weeks2025 as weeks } from "./test-helpers"
 
 const sides = upTo(17)
@@ -46,4 +46,25 @@ test("games not yet played are left out", () => {
   const partial = upTo(16)
   const b = buildBracket(seeds, partial, weeks)
   expect(bracketRun(b, weeks, "James").map((g) => g.label)).toEqual(["Round 1", "Semifinal"])
+})
+
+const ends = (year: number) => seasonEnds({ year, seeds, bracket, ladder, playoffSides: sides, playoffWeeks: weeks })
+
+test("every team gets a season end", () => {
+  expect(Object.keys(ends(2025)).sort()).toEqual(seeds.map((s) => s.manager).sort())
+  expect(ends(2025).Andy.run.map((g) => g.label)).toEqual(["Week 15", "Week 16", "Week 17"])
+})
+
+test("a Round 1 loser's run carries on into the 5th-place games", () => {
+  const logan = ends(2025).Logan
+  expect(logan.run.map((g) => [g.label, g.opponent, g.won])).toEqual([
+    ["Round 1", "Max", false],
+    ["5th-place game", "Dillon", false], // Week 16: 109.22-127.9
+    ["5th-place game", "Dillon", expect.any(Boolean)],
+  ])
+  expect(logan.run[1].points).toBeCloseTo(109.22)
+})
+
+test("from 2026 only the Week 16 game decides 5th, so Week 17's is a consolation game", () => {
+  expect(ends(2026).Logan.run.map((g) => g.label)).toEqual(["Round 1", "5th-place game", "Consolation"])
 })
