@@ -7,11 +7,13 @@ import { playoffAppearances } from "./context"
 import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
 import { seedTable } from "./seeds"
+import { finalStandings, type FinalPlace } from "./standings"
 import { playoffStatus, type PlayoffStatus } from "./status"
 import type { Bracket, Ladder, Phase, Seed } from "./types"
 
 export * from "./types"
 export type { PlayoffStatus } from "./status"
+export type { FinalPlace } from "./standings"
 
 // Everything a playoff home page concept draws from, for the live season or a replayed one
 export type PlayoffHome = {
@@ -25,6 +27,7 @@ export type PlayoffHome = {
   ranks: Record<string, { rank: number; blurb?: string }> | null // live only (power rankings are this season's)
   champions: Record<number, string> // earlier seasons' champions
   appearances: Record<string, number> // championship brackets made, this season's included
+  standings: FinalPlace[] | null // places 1-12, once the season is over
   status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
@@ -57,7 +60,9 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const champions = Object.fromEntries(results.filter((r) => r.year < year && r.champion).map((r) => [r.year, r.champion!]))
   const appearances = playoffAppearances(results, year, seeds.slice(0, 6).map((s) => s.manager))
 
-  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, status: playoffStatus(seeds, bracket, ladder), sides }
+  const standings = finalStandings({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
+  const status = playoffStatus(seeds, bracket, ladder)
+  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, standings, status, sides }
 }
 
 // This season's latest power rankings by manager, with Andy's blurb when there is one

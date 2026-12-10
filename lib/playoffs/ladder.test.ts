@@ -57,3 +57,10 @@ test("safe from last place: whoever can no longer reach the last week's bottom g
   expect(buildLadder(seeds, upTo(16), weeks).safe.sort()).toEqual(["Andy", "Ethan", "Landon", "Nick"])
   expect(buildLadder(seeds, upTo(17), weeks).safe.sort()).toEqual(["Andy", "Cali", "Ethan", "Landon", "Nick"])
 })
+
+test("once the bowl is over, the final standing is by placement game: top game 7th/8th, middle 9th/10th, bottom 11th/12th", () => {
+  const l = buildLadder(seeds, upTo(17), weeks)
+  expect(l.standing.map((r) => r.manager)).toEqual(["Andy", "Ethan", "Landon", "Nick", "Cali", "Matt"])
+  // Before that, the standing is the order going into the next week: winners, then losers
+  expect(buildLadder(seeds, upTo(16), weeks).standing.map((r) => r.manager)).toEqual(["Andy", "Ethan", "Landon", "Nick", "Matt", "Cali"])
+})

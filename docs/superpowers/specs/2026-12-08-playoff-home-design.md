@@ -192,6 +192,11 @@ the page falls back to the regular home page. Concept A and the concept switcher
 `/playoff-preview` stays for now: it renders the shipped page live or replayed on 2025, so it can be checked before
 the playoffs reach the home page. Delete it once it's no longer needed.
 
+**Final standings** (added 2026-12-10, champion phase only): places 1–12.
+- 1–4 come from the title game and the 3rd-place game.
+- 5–6 go to the Round 1 losers. Through 2025 their Week 16 + 17 points total decided it; from 2026, only their Week 16 game.
+- 7–12 come from the toilet bowl's Week 17 placement games: the top game for 7th/8th, the middle for 9th/10th, the bottom for 11th/12th. The ladder's final column follows the same order.
+
 ### 4. Shipping the winner (after the user picks)
 
 Move the chosen concept into `app/page.tsx` behind the phase check (`"regular"` keeps today's home page),

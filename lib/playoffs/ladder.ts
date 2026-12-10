@@ -7,7 +7,8 @@ import type { Ladder, LadderWeek, Matchup, Rung, Seed, Slot } from "./types"
 // Each week the six play in order 1 v 2, 3 v 4, 5 v 6 (week 15 is by seed: 7 v 8, 9 v 10, 11 v 12).
 // The next week's order is the three winners, top game first, then the three losers, top game first.
 // Points never matter. So the top game's loser drops to the middle game, the bottom game's winner
-// climbs to it, and the loser of the last week's bottom game finishes last. Matches every 2025 game
+// climbs to it, and the loser of the last week's bottom game finishes last (the last week's three
+// games decide 7th-8th, 9th-10th and 11th-12th). Matches every 2025 game
 // (ladder.test.ts). A played week's games are read from its rows (playedPairs), so they win over the
 // rule if the two ever disagree.
 export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: Week[]): Ladder {
@@ -60,7 +61,11 @@ export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: W
   const left = out.filter((w) => w.status !== "played").length
   const reach = left ? canFinishLast(order, left) : new Set<string>()
   const safe = bowl.map((s) => s.manager).filter((m) => (lastPlace ? m !== lastPlace : !reach.has(m)))
-  return { weeks: out, standing: rungs(order, before), lastPlace, safe }
+  // Once it's over, the last week's games were placement games: the top game for 7th and 8th, the
+  // middle for 9th and 10th, the bottom for 11th and 12th. Until then, the standing is the order going
+  // into the next week.
+  const placed = final ? out.at(-1)!.games.flatMap((g) => (g.a.won ? [g.a, g.b] : [g.b, g.a]).map((s) => s.manager!)) : order
+  return { weeks: out, standing: rungs(placed, before), lastPlace, safe }
 }
 
 // Everyone who can still finish last, given the order going into the next unplayed week and how many

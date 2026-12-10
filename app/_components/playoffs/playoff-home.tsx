@@ -1,6 +1,7 @@
 import { Trophy } from "lucide-react"
 import type { PlayoffHome } from "@/lib/playoffs"
 import { BracketTree } from "./bracket-tree"
+import { FinalStandings } from "./final-standings"
 import { AboutSite, Rankings } from "./home-sections"
 import { KnockedOut } from "./knocked-out"
 import { ToiletBowl } from "./ladder"
@@ -33,6 +34,8 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
           <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>
         </div>
       </section>
+
+      <FinalStandings home={home} />
 
       <KnockedOut home={home} />
 
