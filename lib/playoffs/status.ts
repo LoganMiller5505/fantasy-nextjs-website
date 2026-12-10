@@ -3,7 +3,7 @@ import type { Bracket, Ladder, Seed } from "./types"
 // Where each team stands in the playoffs, in a few words, for tagging other parts of the home page
 // (the power rankings) with it
 // tone picks the color: champion gold, alive green, second silver, third bronze, out grey; in the
-// loser's bracket safe teal, watch yellow, bowl (in the toilet bowl itself) orange, last red
+// loser's bracket safe grey, watch amber, bowl (in the toilet bowl itself) brown, last red
 export type PlayoffStatus = { label: string; tone: "champion" | "alive" | "second" | "third" | "out" | "safe" | "watch" | "bowl" | "last" }
 
 export function playoffStatus(seeds: Seed[], bracket: Bracket, ladder: Ladder): Record<string, PlayoffStatus> {
