@@ -19,6 +19,13 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
     ([a], [b]) => Number(b) - Number(a)
   )
 
+  const bracket = (
+    <div className="space-y-2">
+      <BracketTree home={home} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+      <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>
+    </div>
+  )
+
   return (
     <div className="space-y-12">
       <section className="space-y-5">
@@ -29,13 +36,19 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
             <TeamChip manager={champion} size="lg" sub={`${home.year} champion`} />
           </div>
         )}
-        <div className="space-y-2">
-          <BracketTree home={home} details={(g) => <TaleOfTheTape game={g} home={home} />} />
-          <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>
-        </div>
+        {!home.standings && bracket}
       </section>
 
-      <FinalStandings home={home} />
+      {/* Once the season is over, the final standings come first and the bracket follows under its own heading */}
+      {home.standings && (
+        <>
+          <FinalStandings home={home} />
+          <section className="space-y-3">
+            <h2>Bracket</h2>
+            {bracket}
+          </section>
+        </>
+      )}
 
       <KnockedOut home={home} />
 
