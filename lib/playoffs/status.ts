@@ -2,7 +2,9 @@ import type { Bracket, Ladder, Seed } from "./types"
 
 // Where each team stands in the playoffs, in a few words, for tagging other parts of the home page
 // (the power rankings) with it
-export type PlayoffStatus = { label: string; tone: "champion" | "alive" | "out" | "safe" | "bowl" | "last" }
+// tone picks the color: champion gold, alive green, second silver, third bronze, out grey; in the
+// loser's bracket safe teal, watch yellow, bowl (in the toilet bowl itself) orange, last red
+export type PlayoffStatus = { label: string; tone: "champion" | "alive" | "second" | "third" | "out" | "safe" | "watch" | "bowl" | "last" }
 
 export function playoffStatus(seeds: Seed[], bracket: Bracket, ladder: Ladder): Record<string, PlayoffStatus> {
   const out: Record<string, PlayoffStatus> = {}
@@ -12,9 +14,9 @@ export function playoffStatus(seeds: Seed[], bracket: Bracket, ladder: Ladder): 
       m === bracket.champion
         ? { label: "Champion", tone: "champion" }
         : m === bracket.runnerUp
-          ? { label: "Runner-up", tone: "out" }
+          ? { label: "Runner-up", tone: "second" }
           : m === bracket.third
-            ? { label: "3rd place", tone: "out" }
+            ? { label: "3rd place", tone: "third" }
             : round
               ? { label: round === 1 ? "Out in Round 1" : "Out in the semis", tone: "out" }
               : { label: "Still alive", tone: "alive" }
@@ -28,12 +30,12 @@ export function playoffStatus(seeds: Seed[], bracket: Bracket, ladder: Ladder): 
       m === ladder.lastPlace
         ? { label: "Last place", tone: "last" }
         : ladder.lastPlace
-          ? { label: "Loser's bracket", tone: "bowl" }
+          ? { label: "Loser's bracket", tone: "out" }
           : bowl.includes(m)
             ? { label: "Toilet bowl", tone: "bowl" }
             : ladder.safe.includes(m)
               ? { label: "Loser's bracket, safe", tone: "safe" }
-              : { label: "Toilet bowl watch", tone: "bowl" }
+              : { label: "Toilet bowl watch", tone: "watch" }
   }
   return out
 }

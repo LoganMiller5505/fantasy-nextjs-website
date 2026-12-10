@@ -45,3 +45,16 @@ test("once it's over: champion, runner-up, third, last place", () => {
   expect(s.Matt).toBe("Last place")
   expect(s.Andy).toBe("Loser's bracket")
 })
+
+test("each kind of status gets its own tone", () => {
+  const tones = (n: number) => {
+    const sides = upTo(n)
+    const s = playoffStatus(seeds, buildBracket(seeds, sides, weeks), buildLadder(seeds, sides, weeks))
+    return Object.fromEntries(Object.entries(s).map(([m, v]) => [m, v.tone]))
+  }
+  const mid = tones(16) // Matt and Cali in the toilet bowl, Landon safe, Whieldon and James alive
+  expect([mid.Whieldon, mid.Landon, mid.Matt, mid.Logan]).toEqual(["alive", "safe", "bowl", "out"])
+  expect(tones(15).Cali).toBe("watch")
+  const end = tones(17)
+  expect([end.James, end.Whieldon, end.Robert, end.Max, end.Matt, end.Andy]).toEqual(["champion", "second", "third", "out", "last", "out"])
+})
