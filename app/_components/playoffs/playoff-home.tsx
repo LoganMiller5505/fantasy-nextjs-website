@@ -10,9 +10,10 @@ import { TeamChip } from "./team-chip"
 
 // The home page once the playoffs begin. Once the season is over it opens with the champion's and last
 // place's cards and the final standings. Then the bracket, where clicking a game opens its tale of the
-// tape, who's been knocked out, the toilet bowl and the past champions. Then the power rankings, each
-// card tagged with where its team stands, and the welcome with the section links. Power rankings show
-// for the live season only unless `rankings` says otherwise (a replayed season would get this season's).
+// tape, who's been knocked out, the toilet bowl (its games open the same way) and the past champions.
+// Then the power rankings, each card tagged with where its team stands, and the welcome with the section
+// links. Power rankings show for the live season only unless `rankings` says otherwise (a replayed
+// season would get this season's).
 export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffHome; rankings?: boolean }) {
   const champion = home.bracket.champion
   const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
@@ -48,7 +49,7 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
 
       <KnockedOut home={home} />
 
-      <ToiletBowl ladder={home.ladder} />
+      <ToiletBowl ladder={home.ladder} details={(g) => <TaleOfTheTape game={g} home={home} />} />
 
       {past.length > 0 && (
         <section className="space-y-3">

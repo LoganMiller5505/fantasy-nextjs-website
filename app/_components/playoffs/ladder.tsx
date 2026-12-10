@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ShieldCheck, Toilet } from "lucide-react"
 import { cn } from "cn"
-import type { Ladder as LadderData, Rung, Slot } from "@/lib/playoffs"
+import type { Ladder as LadderData, Matchup, Rung, Slot } from "@/lib/playoffs"
+import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
 import { fmt } from "./util"
 
@@ -35,7 +36,8 @@ function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
 // The toilet bowl as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
 // last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
-export function Ladder({ ladder, className }: { ladder: LadderData; className?: string }) {
+// With `details`, a game opens them on click (the tale of the tape, as in the bracket).
+export function Ladder({ ladder, details, className }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode; className?: string }) {
   const weeks = ladder.weeks.filter((w) => w.status !== "later")
   const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
   const lastWeek = ladder.weeks.at(-1)
@@ -61,13 +63,22 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
         </div>
         {weeks.map((w) => (
           <div key={w.week} className="grid grid-rows-3 gap-1.5">
-            {w.games.map((g, i) => (
-              <div key={i} className={cn("rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                {g === bottom && <div className="border-b px-2 py-0.5 text-[0.7rem] text-muted-foreground">Loser finishes last</div>}
-                <Cell slot={g.a} rung={w.order[i * 2]} />
-                <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
-              </div>
-            ))}
+            {w.games.map((g, i) => {
+              const card = (
+                <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                  {g === bottom && <div className="border-b px-2 py-0.5 text-[0.7rem] text-muted-foreground">Loser finishes last</div>}
+                  <Cell slot={g.a} rung={w.order[i * 2]} />
+                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
+                </div>
+              )
+              return details && g.a.manager && g.b.manager ? (
+                <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g)}>
+                  {card}
+                </MatchupDetails>
+              ) : (
+                <div key={i}>{card}</div>
+              )
+            })}
           </div>
         ))}
         <div className="grid grid-rows-6 text-sm">
@@ -101,11 +112,12 @@ export function Ladder({ ladder, className }: { ladder: LadderData; className?: 
 
 // The toilet bowl with its heading, as it sits under the bracket. Last place's card sits up top with
 // the champion's (season-end.tsx).
-export function ToiletBowl({ ladder }: { ladder: LadderData }) {
+export function ToiletBowl({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
   return (
     <section className="space-y-3">
       <h2>Toilet Bowl</h2>
-      <Ladder ladder={ladder} />
+      <Ladder ladder={ladder} details={details} />
+      {details && <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>}
     </section>
   )
 }
