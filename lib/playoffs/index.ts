@@ -8,12 +8,14 @@ import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
 import { seedTable } from "./seeds"
 import { finalStandings, type FinalPlace } from "./standings"
+import { bowlRun, bracketRun, seasonEnd, type SeasonEnd } from "./run"
 import { playoffStatus, type PlayoffStatus } from "./status"
 import type { Bracket, Ladder, Phase, Seed } from "./types"
 
 export * from "./types"
 export type { PlayoffStatus } from "./status"
 export type { FinalPlace } from "./standings"
+export type { RunGame, SeasonEnd } from "./run"
 
 // Everything a playoff home page concept draws from, for the live season or a replayed one
 export type PlayoffHome = {
@@ -29,6 +31,7 @@ export type PlayoffHome = {
   appearances: Record<string, number> // championship brackets made, this season's included
   standings: FinalPlace[] | null // places 1-12, once the season is over
   status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
+  ends: { champion: SeasonEnd | null; last: SeasonEnd | null } // how the champion and last place got there
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
 
@@ -62,7 +65,14 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
 
   const standings = finalStandings({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
   const status = playoffStatus(seeds, bracket, ladder)
-  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, standings, status, sides }
+  const seedOf = (m: string | null) => seeds.find((s) => s.manager === m)
+  const championSeed = seedOf(bracket.champion)
+  const lastSeed = seedOf(ladder.lastPlace)
+  const ends = {
+    champion: championSeed ? seasonEnd(championSeed, bracketRun(bracket, playoffWeeks, championSeed.manager)) : null,
+    last: lastSeed ? seasonEnd(lastSeed, bowlRun(ladder, playoffWeeks, lastSeed.manager)) : null,
+  }
+  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, standings, status, ends, sides }
 }
 
 // This season's latest power rankings by manager, with Andy's blurb when there is one
