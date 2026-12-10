@@ -31,7 +31,7 @@ export type PlayoffHome = {
   appearances: Record<string, number> // championship brackets made, this season's included
   standings: FinalPlace[] | null // places 1-12, once the season is over
   status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
-  ends: Record<string, SeasonEnd> // each team's regular season and run through the bracket or the toilet bowl
+  ends: Record<string, SeasonEnd> // each team's regular season and run through the bracket or the loser's bracket
   sides: Side[] // every played side up to the replay point, for head-to-heads
 }
 

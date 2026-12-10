@@ -3,7 +3,7 @@ import type { Side } from "@/app/statistics/_lib/stats"
 import { fifthPlaceWeeks } from "./standings"
 import type { Bracket, Ladder, Matchup, Seed } from "./types"
 
-// One team's way through the championship bracket or the toilet bowl, game by game, for the champion
+// One team's way through the championship bracket or the loser's bracket, game by game, for the champion
 // and last-place cards and the final standings' details. Only played games (and a Round 1 bye) are
 // listed.
 export type RunGame = {
@@ -92,7 +92,7 @@ function fifthPlaceRun(input: { year: number; seeds: Seed[]; playoffSides: Side[
 }
 
 // Every team's season end: bracket teams through the bracket (Round 1 losers on into the 5th-place
-// games), the rest through the toilet bowl
+// games), the rest through the loser's bracket
 export function seasonEnds(input: {
   year: number
   seeds: Seed[]

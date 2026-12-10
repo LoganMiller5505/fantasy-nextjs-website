@@ -19,13 +19,21 @@ export function playoffStatus(seeds: Seed[], bracket: Bracket, ladder: Ladder): 
               ? { label: round === 1 ? "Out in Round 1" : "Out in the semis", tone: "out" }
               : { label: "Still alive", tone: "alive" }
   }
+  // Seeds 7-12 are the loser's bracket. The toilet bowl is only its last-week bottom game, whose loser
+  // finishes last; until that's set, anyone who could still end up in it is on toilet bowl watch.
+  const lastWeek = ladder.weeks.at(-1)
+  const bowl = lastWeek?.status === "next" ? [lastWeek.games[2].a.manager, lastWeek.games[2].b.manager] : []
   for (const { manager: m } of seeds.slice(6, 12)) {
     out[m] =
       m === ladder.lastPlace
         ? { label: "Last place", tone: "last" }
-        : !ladder.lastPlace && ladder.safe.includes(m)
-          ? { label: "Toilet bowl, safe", tone: "safe" }
-          : { label: "Toilet bowl", tone: "bowl" }
+        : ladder.lastPlace
+          ? { label: "Loser's bracket", tone: "bowl" }
+          : bowl.includes(m)
+            ? { label: "Toilet bowl", tone: "bowl" }
+            : ladder.safe.includes(m)
+              ? { label: "Loser's bracket, safe", tone: "safe" }
+              : { label: "Toilet bowl watch", tone: "bowl" }
   }
   return out
 }

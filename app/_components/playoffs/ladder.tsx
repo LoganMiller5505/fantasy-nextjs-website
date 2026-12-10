@@ -33,7 +33,7 @@ function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
   )
 }
 
-// The toilet bowl as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
+// The loser's bracket as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
 // last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
 // With `details`, a game opens them on click (the tale of the tape, as in the bracket).
@@ -66,7 +66,6 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
             {w.games.map((g, i) => {
               const card = (
                 <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  {g === bottom && <div className="border-b px-2 py-0.5 text-[0.7rem] text-muted-foreground">Loser finishes last</div>}
                   <Cell slot={g.a} rung={w.order[i * 2]} />
                   <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
                 </div>
@@ -85,7 +84,7 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
           {ladder.standing.map((r) => (
             <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
               <Move move={r.move} />
-              <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses} in the bowl`} />
+              <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
               {safe.has(r.manager) && <SafeBadge />}
             </div>
           ))}
@@ -95,7 +94,7 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
         {ladder.lastPlace ? null : bottom ? (
           <>
             <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
-            {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} play for last place in Week {lastWeek!.week}.
+            {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} meet in the Toilet Bowl in Week {lastWeek!.week}.
           </>
         ) : ladder.safe.length ? (
           <>
@@ -110,12 +109,12 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
   )
 }
 
-// The toilet bowl with its heading, as it sits under the bracket. Last place's card sits up top with
+// The loser's bracket with its heading, as it sits under the bracket. Last place's card sits up top with
 // the champion's (season-end.tsx).
-export function ToiletBowl({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
+export function LosersBracket({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2>Toilet Bowl</h2>
+      <h2>{"Loser's Bracket"}</h2>
       <Ladder ladder={ladder} details={details} />
       {details && <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>}
     </section>

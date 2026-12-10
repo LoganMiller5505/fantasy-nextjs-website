@@ -21,7 +21,7 @@ test("a 3rd-place game is labelled as one", () => {
   expect(bracketRun(bracket, weeks, "Robert").map((g) => g.label)).toEqual(["Round 1", "Semifinal", "3rd-place game"])
 })
 
-test("last place's run through the toilet bowl, week by week", () => {
+test("last place's run through the loser's bracket, week by week", () => {
   expect(bowlRun(ladder, weeks, "Matt")).toEqual([
     { label: "Week 15", week: 15, double: false, bye: false, opponent: "Landon", opponentSeed: 12, points: 100.1, against: 85.94, won: true },
     { label: "Week 16", week: 16, double: false, bye: false, opponent: "Ethan", opponentSeed: 7, points: 73.54, against: 142.06, won: false },

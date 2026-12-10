@@ -30,7 +30,7 @@ function StatGroup({ title, children }: { title: string; children: React.ReactNo
 }
 
 // A team's season in numbers: the regular season that got them there, how they scored in the playoffs
-// or the toilet bowl, and every game along the way. `place` (1-12) names the road; `compact` keeps it
+// or the loser's bracket, and every game along the way. `place` (1-12) names the road; `compact` keeps it
 // to one column, for a popover.
 export function SeasonEndDetails({ end, place, compact }: { end: SeasonEnd; place: number; compact?: boolean }) {
   const road = place === 1 ? "Road to the title" : place === 12 ? "Road to last place" : `Road to ${ordinal(place)} place`
@@ -42,7 +42,7 @@ export function SeasonEndDetails({ end, place, compact }: { end: SeasonEnd; plac
           <Stat value={record(end.regularRecord)} label="Record" />
           <Stat value={end.regularPpg.toFixed(1)} label="PPG" />
         </StatGroup>
-        <StatGroup title={end.seed <= 6 ? "Playoffs" : "Toilet bowl"}>
+        <StatGroup title={end.seed <= 6 ? "Playoffs" : "Loser's bracket"}>
           <Stat value={record(end.record)} label="Record" />
           <Stat value={fmt(end.points)} label="Points" />
           <Stat value={end.ppg.toFixed(1)} label="PPG" />

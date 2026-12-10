@@ -9,11 +9,11 @@ const standings = (n: number, year = 2025) => {
   return finalStandings({ year, seeds, bracket: buildBracket(seeds, sides, weeks), ladder: buildLadder(seeds, sides, weeks), playoffSides: sides, playoffWeeks: weeks })
 }
 
-test("2025 final standings: bracket, 5th by two-week total, toilet bowl placement games", () => {
+test("2025 final standings: bracket, 5th by two-week total, loser's bracket placement games", () => {
   expect(standings(17)!.map((p) => p.manager)).toEqual([
     "James", "Whieldon", "Robert", "Max", // champion, runner-up, 3rd-place game
     "Logan", "Dillon", // Round 1 losers: Logan 311.42 over Weeks 16-17, Dillon 291.78
-    "Andy", "Ethan", // Week 17 top bowl game
+    "Andy", "Ethan", // Week 17 top placement game
     "Landon", "Nick", // middle
     "Cali", "Matt", // bottom: Matt last
   ])

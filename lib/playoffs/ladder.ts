@@ -3,12 +3,12 @@ import type { Side } from "@/app/statistics/_lib/stats"
 import { playedPairs } from "./pairs"
 import type { Ladder, LadderWeek, Matchup, Rung, Seed, Slot } from "./types"
 
-// The toilet bowl: seeds 7–12 on a ladder where a win moves you up and a loss moves you down.
+// The loser's bracket: seeds 7–12 on a ladder where a win moves you up and a loss moves you down.
 // Each week the six play in order 1 v 2, 3 v 4, 5 v 6 (week 15 is by seed: 7 v 8, 9 v 10, 11 v 12).
 // The next week's order is the three winners, top game first, then the three losers, top game first.
 // Points never matter. So the top game's loser drops to the middle game, the bottom game's winner
 // climbs to it, and the loser of the last week's bottom game finishes last (the last week's three
-// games decide 7th-8th, 9th-10th and 11th-12th). Matches every 2025 game
+// games decide 7th-8th, 9th-10th and 11th-12th; the bottom one is the toilet bowl). Matches every 2025 game
 // (ladder.test.ts). A played week's games are read from its rows (playedPairs), so they win over the
 // rule if the two ever disagree.
 export function buildLadder(seeds: Seed[], playoffSides: Side[], playoffWeeks: Week[]): Ladder {

@@ -15,7 +15,8 @@ export function fifthPlaceWeeks(year: number, playoffWeeks: Week[]): number[] {
 // 1-4   the title game and the 3rd-place game
 // 5-6   the two Round 1 losers, who play each other after Round 1. Through 2025 their Week 16 and 17
 //       points were added together; from 2026 only their Week 16 game counts.
-// 7-12  the toilet bowl's last-week placement games (see buildLadder's standing)
+// 7-12  the loser's bracket's last-week placement games, the bottom one being the toilet bowl (see
+//       buildLadder's standing)
 export function finalStandings(input: {
   year: number
   seeds: Seed[]

@@ -1,6 +1,6 @@
 import type { Division } from "@/lib/league"
 
-// Shared shapes for the playoff home page: seeds, the championship bracket, the toilet-bowl ladder
+// Shared shapes for the playoff home page: seeds, the championship bracket, the loser's-bracket ladder
 // and the phase of the season. Everything here is derived from the league tables (lib/playoffs/*).
 
 export type Seed = { seed: number; manager: string; wins: number; losses: number; pf: number; division: Division | null; divisionWinner: boolean }

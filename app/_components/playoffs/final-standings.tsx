@@ -6,8 +6,8 @@ import { SeasonEndDetails } from "./season-end"
 import { TeamChip } from "./team-chip"
 import { ordinal, recordOf } from "./util"
 
-// Places 1-12 once the season is over: the playoff teams on one side, the toilet bowl on the other.
-// Clicking a team opens its season: regular season, playoff or toilet-bowl scoring, and its road there.
+// Places 1-12 once the season is over: the playoff teams on one side, the loser's bracket on the other.
+// Clicking a team opens its season: regular season, playoff or loser's-bracket scoring, and its road there.
 export function FinalStandings({ home }: { home: PlayoffHome }) {
   if (!home.standings) return null
   const column = (title: string, places: FinalPlace[]) => (
@@ -50,7 +50,7 @@ export function FinalStandings({ home }: { home: PlayoffHome }) {
       <h2>Final standings</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {column("Playoffs", home.standings.slice(0, 6))}
-        {column("Toilet bowl", home.standings.slice(6))}
+        {column("Loser's bracket", home.standings.slice(6))}
       </div>
       <p className="text-xs text-muted-foreground">Click a team for more info.</p>
     </section>
