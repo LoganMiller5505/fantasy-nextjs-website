@@ -5,7 +5,7 @@ import { TeamChip } from "./team-chip"
 import { fmt, ordinal } from "./util"
 
 const TONE = {
-  champion: { Icon: Trophy, border: "border-(--highlight)", icon: "text-(--highlight)", title: "champion" },
+  champion: { Icon: Trophy, border: "border-amber-500 dark:border-amber-400", icon: "text-amber-500 dark:text-amber-400", title: "champion" },
   last: { Icon: Toilet, border: "border-red-600/50 dark:border-red-400/50", icon: "text-red-600 dark:text-red-400", title: "last place" },
 }
 
