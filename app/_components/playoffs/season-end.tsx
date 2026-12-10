@@ -58,10 +58,7 @@ export function SeasonEndCard({ end, kind, year }: { end: SeasonEnd; kind: keyof
           <ol className="divide-y rounded-lg border text-sm">
             {end.run.map((g) => (
               <li key={g.week} className="grid grid-cols-[4.5rem_1fr] items-center gap-x-3 gap-y-0.5 px-3 py-2 sm:grid-cols-[5.5rem_1fr_auto]">
-                <span className="row-span-2 text-xs text-muted-foreground sm:row-span-1">
-                  {g.label}
-                  {g.double && <span className="block">2 weeks</span>}
-                </span>
+                <span className="row-span-2 text-xs text-muted-foreground sm:row-span-1">{g.label}</span>
                 {g.bye ? (
                   <span className="text-muted-foreground">Bye</span>
                 ) : (
