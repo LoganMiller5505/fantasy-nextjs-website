@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Fragment, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { ChevronLeft, ChevronRight, Toilet } from "lucide-react"
+import { ChevronLeft, ChevronRight, Toilet, Trophy, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getRankings, type Author, type PowerRankingWeek } from "@/lib/power-rankings"
 import type { PlayoffStatus } from "@/lib/playoffs/status"
@@ -11,7 +11,7 @@ import { PowerRank } from "./power_rank"
 
 // status: each team's place in the playoffs, shown on its card while they're on
 // splitWeek: the rankings week the playoffs show (the last regular-season week), ranked #1-6 for the
-// playoff teams and #7-12 for the loser's bracket, with a labelled line between the two
+// playoff teams and #7-12 for the loser's bracket, each half under its own labelled line
 type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus>; splitWeek?: number }
 
 // Reads the selected week from ?week=N, falling back to the latest week
@@ -60,7 +60,8 @@ export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { 
       <div className="grid gap-4 sm:grid-cols-2">
         {getRankings(weeks, selected.week).map((team) => (
           <Fragment key={team.name}>
-            {selected.week === splitWeek && team.newRank === 7 && <LosersBracketLine />}
+            {selected.week === splitWeek && team.newRank === 1 && <SeedsLine icon={Trophy} label="Playoffs · Seeds 1–6" />}
+            {selected.week === splitWeek && team.newRank === 7 && <SeedsLine icon={Toilet} label="Loser's Bracket · Seeds 7–12" />}
             <PowerRank {...team} author={author} status={status?.[team.name]} />
           </Fragment>
         ))}
@@ -72,14 +73,15 @@ export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { 
   )
 }
 
-// Where the playoff teams (#1-6) end and the loser's bracket (#7-12) begins
-function LosersBracketLine() {
+// A labelled line across the grid heading one half of the split rankings: the playoff teams (#1-6)
+// or the loser's bracket (#7-12)
+function SeedsLine({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <div className="col-span-full flex items-center gap-3 py-2">
       <span className="h-px flex-1 bg-border" aria-hidden />
       <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-        <Toilet className="size-4" aria-hidden />
-        Loser&apos;s Bracket · Seeds 7–12
+        <Icon className="size-4" aria-hidden />
+        {label}
       </h3>
       <span className="h-px flex-1 bg-border" aria-hidden />
     </div>
