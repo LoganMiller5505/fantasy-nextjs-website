@@ -1,24 +1,26 @@
 'use client'
 
 import Link from "next/link"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Toilet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getRankings, type Author, type PowerRankingWeek } from "@/lib/power-rankings"
 import type { PlayoffStatus } from "@/lib/playoffs/status"
 import { PowerRank } from "./power_rank"
 
 // status: each team's place in the playoffs, shown on its card while they're on
-type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus> }
+// splitWeek: the rankings week the playoffs show (the last regular-season week), ranked #1-6 for the
+// playoff teams and #7-12 for the loser's bracket, with a labelled line between the two
+type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus>; splitWeek?: number }
 
 // Reads the selected week from ?week=N, falling back to the latest week
-export function PowerRankingsFromUrl({ weeks, status }: Props) {
+export function PowerRankingsFromUrl({ weeks, status, splitWeek }: Props) {
   const week = useSearchParams().get("week")
-  return <PowerRankingsView weeks={weeks} week={week} status={status} />
+  return <PowerRankingsView weeks={weeks} week={week} status={status} splitWeek={splitWeek} />
 }
 
-export function PowerRankingsView({ weeks, week, status }: Props & { week?: string | null }) {
+export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { week?: string | null }) {
   const [author, setAuthor] = useState<Author>('andy')
   const found = weeks.findIndex((w) => String(w.week) === week)
   const index = found === -1 ? weeks.length - 1 : found
@@ -56,12 +58,31 @@ export function PowerRankingsView({ weeks, week, status }: Props & { week?: stri
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {getRankings(weeks, selected.week).map((team) => <PowerRank key={team.name} {...team} author={author} status={status?.[team.name]} />)}
+        {getRankings(weeks, selected.week).map((team) => (
+          <Fragment key={team.name}>
+            {selected.week === splitWeek && team.newRank === 7 && <LosersBracketLine />}
+            <PowerRank {...team} author={author} status={status?.[team.name]} />
+          </Fragment>
+        ))}
       </div>
       <p className="text-sm text-muted-foreground">
         Power rankings are constructed by averaging Logan&apos;s rankings, Andy&apos;s rankings, and ESPN&apos;s rankings. Week 3 was the first week of power rankings.
       </p>
     </section>
+  )
+}
+
+// Where the playoff teams (#1-6) end and the loser's bracket (#7-12) begins
+function LosersBracketLine() {
+  return (
+    <div className="col-span-full flex items-center gap-3 py-2">
+      <span className="h-px flex-1 bg-border" aria-hidden />
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+        <Toilet className="size-4" aria-hidden />
+        Loser&apos;s Bracket · Seeds 7–12
+      </h3>
+      <span className="h-px flex-1 bg-border" aria-hidden />
+    </div>
   )
 }
 

@@ -61,7 +61,7 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
         </section>
       )}
 
-      {rankings && <Rankings status={home.status} />}
+      {rankings && <Rankings status={home.status} splitWeek={home.bracket.rounds[0].week - 1} />}
 
     </div>
   )
