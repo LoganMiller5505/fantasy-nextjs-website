@@ -10,17 +10,19 @@ import type { PlayoffStatus } from "@/lib/playoffs/status"
 import { PowerRank } from "./power_rank"
 
 // status: each team's place in the playoffs, shown on its card while they're on
-// splitWeek: the rankings week the playoffs show (the last regular-season week), ranked #1-6 for the
-// playoff teams and #7-12 for the loser's bracket, each half under its own labelled line
-type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus>; splitWeek?: number }
+type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus> }
+
+// Week 14's rankings, the ones shown through the playoffs, rank the playoff teams #1-6 and the loser's
+// bracket #7-12, each half under its own labelled line. Every other week is one list.
+const SPLIT_WEEK = 14
 
 // Reads the selected week from ?week=N, falling back to the latest week
-export function PowerRankingsFromUrl({ weeks, status, splitWeek }: Props) {
+export function PowerRankingsFromUrl({ weeks, status }: Props) {
   const week = useSearchParams().get("week")
-  return <PowerRankingsView weeks={weeks} week={week} status={status} splitWeek={splitWeek} />
+  return <PowerRankingsView weeks={weeks} week={week} status={status} />
 }
 
-export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { week?: string | null }) {
+export function PowerRankingsView({ weeks, week, status }: Props & { week?: string | null }) {
   const [author, setAuthor] = useState<Author>('andy')
   const found = weeks.findIndex((w) => String(w.week) === week)
   const index = found === -1 ? weeks.length - 1 : found
@@ -60,8 +62,8 @@ export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { 
       <div className="grid gap-4 sm:grid-cols-2">
         {getRankings(weeks, selected.week).map((team) => (
           <Fragment key={team.name}>
-            {selected.week === splitWeek && team.newRank === 1 && <SplitLine icon={Trophy} label="Playoffs" />}
-            {selected.week === splitWeek && team.newRank === 7 && <SplitLine icon={Toilet} label="Loser's Bracket" />}
+            {selected.week === SPLIT_WEEK && team.newRank === 1 && <SplitLine icon={Trophy} label="Playoffs" />}
+            {selected.week === SPLIT_WEEK && team.newRank === 7 && <SplitLine icon={Toilet} label="Loser's Bracket" />}
             <PowerRank {...team} author={author} status={status?.[team.name]} />
           </Fragment>
         ))}

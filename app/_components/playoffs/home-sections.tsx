@@ -53,10 +53,10 @@ export function SectionCards() {
 }
 
 // Prerendered with the latest week; ?week=N is applied on the client
-export function Rankings({ status, splitWeek }: { status?: Record<string, PlayoffStatus>; splitWeek?: number }) {
+export function Rankings({ status }: { status?: Record<string, PlayoffStatus> }) {
   return (
-    <Suspense fallback={<PowerRankingsView weeks={POWER_RANKINGS} status={status} splitWeek={splitWeek} />}>
-      <PowerRankingsFromUrl weeks={POWER_RANKINGS} status={status} splitWeek={splitWeek} />
+    <Suspense fallback={<PowerRankingsView weeks={POWER_RANKINGS} status={status} />}>
+      <PowerRankingsFromUrl weeks={POWER_RANKINGS} status={status} />
     </Suspense>
   )
 }
