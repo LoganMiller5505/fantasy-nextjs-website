@@ -4,7 +4,6 @@ import type { Matchup, PlayoffHome } from "@/lib/playoffs"
 import { GameLine } from "./game-line"
 import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
-import { recordOf } from "./util"
 
 const ROUND_NAMES = ["Round 1", "Semifinals", "Final"]
 
@@ -21,7 +20,6 @@ export function BracketTree({
   className?: string
 }) {
   const { bracket } = home
-  const sub = (m: string) => recordOf(home, m)
   return (
     <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <div className="grid w-max snap-x snap-mandatory grid-cols-[repeat(3,16rem)] gap-4 sm:w-full sm:grid-cols-3">
@@ -36,7 +34,7 @@ export function BracketTree({
               <div className="flex flex-1 flex-col justify-around gap-3">
                 {r.byes.map((b) => (
                   <div key={b.manager} className="rounded-lg border border-dashed px-3 py-2 text-sm">
-                    <TeamChip manager={b.manager!} seed={b.seed} sub={`Bye. ${sub(b.manager!)}`} />
+                    <TeamChip manager={b.manager!} seed={b.seed} sub="Bye" />
                   </div>
                 ))}
                 {r.games.map((g, j) => {
@@ -45,7 +43,6 @@ export function BracketTree({
                       game={g}
                       current={current}
                       label={g.kind === "title" ? "Title game" : g.kind === "third" ? "3rd place" : undefined}
-                      sub={r.status === "played" ? undefined : sub}
                     />
                   )
                   return details && g.a.manager && g.b.manager ? (
