@@ -60,8 +60,8 @@ export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { 
       <div className="grid gap-4 sm:grid-cols-2">
         {getRankings(weeks, selected.week).map((team) => (
           <Fragment key={team.name}>
-            {selected.week === splitWeek && team.newRank === 1 && <SeedsLine icon={Trophy} label="Playoffs · Seeds 1–6" />}
-            {selected.week === splitWeek && team.newRank === 7 && <SeedsLine icon={Toilet} label="Loser's Bracket · Seeds 7–12" />}
+            {selected.week === splitWeek && team.newRank === 1 && <SplitLine icon={Trophy} label="Playoffs" />}
+            {selected.week === splitWeek && team.newRank === 7 && <SplitLine icon={Toilet} label="Loser's Bracket" />}
             <PowerRank {...team} author={author} status={status?.[team.name]} />
           </Fragment>
         ))}
@@ -75,7 +75,7 @@ export function PowerRankingsView({ weeks, week, status, splitWeek }: Props & { 
 
 // A labelled line across the grid heading one half of the split rankings: the playoff teams (#1-6)
 // or the loser's bracket (#7-12)
-function SeedsLine({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+function SplitLine({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <div className="col-span-full flex items-center gap-3 py-2">
       <span className="h-px flex-1 bg-border" aria-hidden />
