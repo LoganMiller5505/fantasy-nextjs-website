@@ -7,6 +7,7 @@ import { LosersBracket } from "./ladder"
 import { SeasonEndCard } from "./season-end"
 import { TaleOfTheTape } from "./tale-of-the-tape"
 import { TeamChip } from "./team-chip"
+import { recordOf } from "./util"
 
 // The home page once the playoffs begin. Once the season is over it opens with the champion's and last
 // place's cards and the final standings. Then the bracket, where clicking a game opens its tale of the
@@ -48,7 +49,7 @@ export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffH
 
       <KnockedOut home={home} />
 
-      <LosersBracket ladder={home.ladder} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+      <LosersBracket ladder={home.ladder} details={(g) => <TaleOfTheTape game={g} home={home} />} sub={(m) => recordOf(home, m)} />
 
       {past.length > 0 && (
         <section className="space-y-3">

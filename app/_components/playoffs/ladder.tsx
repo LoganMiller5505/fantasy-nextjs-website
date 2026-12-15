@@ -21,12 +21,12 @@ function SafeBadge() {
   )
 }
 
-function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
+function Cell({ slot, rung, sub }: { slot: Slot; rung: Rung; sub?: React.ReactNode }) {
   return (
     <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
       <span className="flex min-w-0 items-center gap-1">
         <Move move={rung.move} />
-        <TeamChip manager={rung.manager} seed={rung.seed} />
+        <TeamChip manager={rung.manager} seed={rung.seed} sub={sub} />
       </span>
       {slot.points != null && <span className="tabular-nums text-xs">{fmt(slot.points)}</span>}
     </div>
@@ -36,8 +36,19 @@ function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
 // The loser's bracket as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
 // last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
-// With `details`, a game opens them on click (the tale of the tape, as in the bracket).
-export function Ladder({ ladder, details, className }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode; className?: string }) {
+// With `details`, a game opens them on click (the tale of the tape, as in the bracket). With `sub`,
+// games not yet played show it under each team (their record, as in the bracket).
+export function Ladder({
+  ladder,
+  details,
+  sub,
+  className,
+}: {
+  ladder: LadderData
+  details?: (game: Matchup) => React.ReactNode
+  sub?: (manager: string) => React.ReactNode
+  className?: string
+}) {
   const weeks = ladder.weeks.filter((w) => w.status !== "later")
   const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
   const lastWeek = ladder.weeks.at(-1)
@@ -66,8 +77,10 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
             {w.games.map((g, i) => {
               const card = (
                 <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  <Cell slot={g.a} rung={w.order[i * 2]} />
-                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
+                  {[0, 1].map((k) => {
+                    const rung = w.order[i * 2 + k]
+                    return <Cell key={k} slot={k ? g.b : g.a} rung={rung} sub={w.status === "played" ? undefined : sub?.(rung.manager)} />
+                  })}
                 </div>
               )
               return details && g.a.manager && g.b.manager ? (
@@ -111,11 +124,19 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
 
 // The loser's bracket with its heading, as it sits under the bracket. Last place's card sits up top with
 // the champion's (season-end.tsx).
-export function LosersBracket({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
+export function LosersBracket({
+  ladder,
+  details,
+  sub,
+}: {
+  ladder: LadderData
+  details?: (game: Matchup) => React.ReactNode
+  sub?: (manager: string) => React.ReactNode
+}) {
   return (
     <section className="space-y-3">
       <h2>{"Loser's Bracket"}</h2>
-      <Ladder ladder={ladder} details={details} />
+      <Ladder ladder={ladder} details={details} sub={sub} />
       {details && <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>}
     </section>
   )

@@ -21,10 +21,7 @@ export function BracketTree({
   className?: string
 }) {
   const { bracket } = home
-  const sub = (m: string) => {
-    const rank = home.ranks?.[m]?.rank
-    return [recordOf(home, m), rank ? `Power #${rank}` : null].filter(Boolean).join(", ")
-  }
+  const sub = (m: string) => recordOf(home, m)
   return (
     <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <div className="grid w-max snap-x snap-mandatory grid-cols-[repeat(3,16rem)] gap-4 sm:w-full sm:grid-cols-3">

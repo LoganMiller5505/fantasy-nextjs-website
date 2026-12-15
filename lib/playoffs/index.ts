@@ -1,5 +1,4 @@
 import "server-only"
-import { getRankings, POWER_RANKINGS } from "@/lib/power-rankings"
 import { getStats } from "@/app/statistics/_lib/data"
 import { playedSides, seasonResults, type Side } from "@/app/statistics/_lib/stats"
 import { buildBracket } from "./bracket"
@@ -26,7 +25,6 @@ export type PlayoffHome = {
   seeds: Seed[]
   bracket: Bracket
   ladder: Ladder
-  ranks: Record<string, { rank: number; blurb?: string }> | null // live only (power rankings are this season's)
   champions: Record<number, string> // earlier seasons' champions
   appearances: Record<string, number> // championship brackets made, this season's included
   standings: FinalPlace[] | null // places 1-12, once the season is over
@@ -58,7 +56,6 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const ladder = buildLadder(seeds, playoffSides, playoffWeeks)
   const phase = phaseOf(league, year)
 
-  const ranks = live ? latestRanks() : null
   const results = seasonResults(league, sides)
   const champions = Object.fromEntries(results.filter((r) => r.year < year && r.champion).map((r) => [r.year, r.champion!]))
   const appearances = playoffAppearances(results, year, seeds.slice(0, 6).map((s) => s.manager))
@@ -66,14 +63,5 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const standings = finalStandings({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
   const status = playoffStatus(seeds, bracket, ladder)
   const ends = seasonEnds({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
-  return { year, live, asOf, phase, seeds, bracket, ladder, ranks, champions, appearances, standings, status, ends, sides }
-}
-
-// This season's latest power rankings by manager, with Andy's blurb when there is one
-function latestRanks() {
-  const latest = POWER_RANKINGS.at(-1)
-  if (!latest) return null
-  return Object.fromEntries(
-    getRankings(POWER_RANKINGS, latest.week).map((r) => [r.name, { rank: r.newRank, blurb: r.andyDescription ?? r.description ?? r.loganDescription }])
-  )
+  return { year, live, asOf, phase, seeds, bracket, ladder, champions, appearances, standings, status, ends, sides }
 }
