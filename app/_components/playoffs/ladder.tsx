@@ -47,7 +47,7 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
       <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
         <div />
         {weeks.map((w) => (
-          <div key={w.week} className="text-xs font-semibold">
+          <div key={w.week} className={cn("text-xs font-semibold", w.status === "next" && "text-(--highlight)")}>
             Week {w.week}
           </div>
         ))}
@@ -84,7 +84,7 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
           {ladder.standing.map((r) => (
             <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
               <Move move={r.move} />
-              <TeamChip manager={r.manager} />
+              <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
               {safe.has(r.manager) && <SafeBadge />}
             </div>
           ))}
