@@ -6,7 +6,9 @@ import { seasonStory } from "./story"
 const emptyEspn = (over: Partial<Espn> = {}): Espn => ({
   teams: [], periods: [], roster: [], players: {}, picks: [], seasonPoints: [], trades: [], moves: [], slots: [], waivers: [], categories: [], ...over,
 })
-const NAMES: Record<number, [string, string]> = { 1: ["Ja'Marr Chase", "WR"], 2: ["Brock Purdy", "QB"] }
+const NAMES: Record<number, [string, string]> = {
+  1: ["Ja'Marr Chase", "WR"], 2: ["Brock Purdy", "QB"], 3: ["Christian McCaffrey", "RB"], 4: ["Bijan Robinson", "RB"],
+}
 const fakeBase = (starts: RosterSpot[]): RosterBase =>
   ({
     weeks: [],
@@ -52,4 +54,27 @@ test("a team with nothing on ESPN that season has every field empty", () => {
 
 test("a team with no trades has no best trade", () => {
   expect(seasonStory(emptyEspn(), fakeBase(starts), 2026).byTeam.James.bestTrade).toBeNull()
+})
+
+test("there are no lineup awards, even in a season with lineup weeks", () => {
+  const week = { year: 2026, manager: "James", started: 100, optimal: 120, bench: 30, side: null, projected: 110, oppProjected: null }
+  const base = { ...fakeBase(starts), weeks: [week] } as unknown as RosterBase
+  const titles = seasonStory(emptyEspn(), base, 2026).awards.map((a) => a.title)
+  expect(titles).not.toContain("Best lineup setter")
+  expect(titles).not.toContain("Most left on the bench")
+})
+
+test("the Draft bust is the season's worst early pick, right after the Draft steal", () => {
+  const espn = emptyEspn({
+    picks: [
+      { year: 2026, overall: 1, round: 1, round_pick: 1, manager: "James", player_id: 3, auto: false },
+      { year: 2026, overall: 2, round: 2, round_pick: 1, manager: "Logan", player_id: 4, auto: false },
+    ],
+    seasonPoints: [{ year: 2026, player_id: 3, points: 10 }, { year: 2026, player_id: 4, points: 200 }],
+  })
+  const { awards } = seasonStory(espn, fakeBase([]), 2026)
+  expect(awards.map((a) => a.title)).toEqual(["Draft steal", "Draft bust"])
+  expect(awards[1]).toEqual({
+    title: "Draft bust", manager: "James", headline: "C. McCaffrey", detail: "Round 1, finished RB2", href: "/statistics/draft?season=2026",
+  })
 })
