@@ -30,14 +30,38 @@ export type LiveRound = Record<string, LiveGame>
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join("|")
 
+// One game's win probabilities from ESPN's matchup feed, read apart from the games themselves
+export type WinProbability = { week_no: number; home: string; away: string; homeWin: number | null; awayWin: number | null }
+
+// `matchups` with ESPN's win probabilities attached, matched on week and the two managers (either
+// way round). A game with no match gets none.
+export function withWinProbabilities(matchups: EspnMatchup[], probs: WinProbability[]): EspnMatchup[] {
+  const byGame = new Map(probs.map((p) => [`${p.week_no}:${pairKey(p.home, p.away)}`, p]))
+  return matchups.map((m) => {
+    const p = m.home && m.away ? byGame.get(`${m.week_no}:${pairKey(m.home, m.away)}`) : undefined
+    if (!p) return { ...m, homeWin: null, awayWin: null }
+    const flipped = p.home !== m.home
+    return { ...m, homeWin: flipped ? p.awayWin : p.homeWin, awayWin: flipped ? p.homeWin : p.awayWin }
+  })
+}
+
 const round2 = (x: number) => Math.round(x * 100) / 100
 const slotOrder = (slot: string) => {
   const i = (GROUPS as readonly string[]).indexOf(slot)
   return i === -1 ? GROUPS.length : i
 }
 
+// How long after kickoff an NFL game is taken to be over. ESPN can take a day to make a game's stats
+// official, and a starter whose game has ended shouldn't count as still to play until then.
+export const GAME_HOURS = 3.5
+
+// A starter with no game that week (his team's bye) is done. One ESPN gave no NFL team at all has no
+// kickoff either, but that's ESPN missing data (whole weeks of it have come through that way), so he's
+// still to play.
 function status(s: LiveSpot, now: Date): LiveStatus {
-  if (s.official || s.kickoff == null) return "done"
+  if (s.official) return "done"
+  if (s.kickoff == null) return s.hasTeam ? "done" : "to play"
+  if (s.kickoff.getTime() + GAME_HOURS * 3600 * 1000 <= now.getTime()) return "done"
   return s.kickoff <= now ? "playing" : "to play"
 }
 

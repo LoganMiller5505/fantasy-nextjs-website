@@ -1,4 +1,4 @@
-import type { LiveRound, LiveSpot, LiveTeam } from "./live"
+import { GAME_HOURS, type LiveRound, type LiveSpot, type LiveTeam } from "./live"
 
 // Replaying a finished season's round as if it were being played, for the preview pages. ESPN keeps
 // each player's final points, projection and kickoff, but no snapshots from during the games and no
@@ -10,8 +10,6 @@ import type { LiveRound, LiveSpot, LiveTeam } from "./live"
 // misses run about 2.1√p (2024-2026 starters), but ESPN's live probabilities are more cautious: 4.5√p
 // reproduced all five of its 2026 Week 15 numbers to within 0.01.
 const SPREAD = 4.5
-// How long after kickoff an NFL game is taken to be over
-const GAME_HOURS = 3.5
 
 const round2 = (x: number) => Math.round(x * 100) / 100
 

@@ -2,7 +2,7 @@ import "server-only"
 import { getRosters } from "@/app/statistics/_lib/data"
 import { sql } from "@/lib/db"
 import type { EspnMatchup } from "./espn-finals"
-import { dropStale, liveRound, type LiveRound, type LiveSpot } from "./live"
+import { dropStale, liveRound, withWinProbabilities, type LiveRound, type LiveSpot, type WinProbability } from "./live"
 import { atMoment, replayMoment, withEstimates } from "./replay"
 import { seasonStory, type SeasonStory } from "./story"
 
@@ -10,16 +10,14 @@ import { seasonStory, type SeasonStory } from "./story"
 // hasn't uploaded yet), the round being played, and the finished season's story.
 
 // `year`'s playoff games on ESPN, byes included. A game with a team that doesn't map to a manager
-// comes back with both sides null, so it can't pass for a bye and holds its week back. ESPN's win
-// probabilities aren't in espn.matchup: they come from the sync's stored copy of ESPN's matchup feed
-// (mMatchupScore), as of its last fetch.
+// comes back with both sides null, so it can't pass for a bye and holds its week back. Win
+// probabilities are read separately (getWinProbabilities), so this read never depends on them.
 export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
   const rows = (await sql`
     select m.season::int as year, m.matchup_period_id::int as week_no,
            m.home_team_id is not null as has_home, m.away_team_id is not null as has_away,
            hm.name as home, am.name as away,
-           m.home_points::float8 as "homePoints", m.away_points::float8 as "awayPoints", m.is_final as final,
-           (s.game->'home'->>'winProbability')::float8 as "homeWin", (s.game->'away'->>'winProbability')::float8 as "awayWin"
+           m.home_points::float8 as "homePoints", m.away_points::float8 as "awayPoints", m.is_final as final
     from espn.matchup m
     join espn.matchup_period mp on mp.season = m.season and mp.matchup_period_id = m.matchup_period_id and mp.is_playoff
     left join espn.team ht on ht.season = m.season and ht.team_id = m.home_team_id
@@ -28,18 +26,42 @@ export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
     left join espn.team at on at.season = m.season and at.team_id = m.away_team_id
     left join espn.member_manager_map amm on amm.member_id = at.primary_owner
     left join league.manager am on am.manager_id = amm.manager_id
-    left join lateral (
-      select g as game
-      from espn.raw_response r, jsonb_array_elements(r.payload->'schedule') g
-      where r.season = m.season and r.scoring_period is null and 'mMatchupScore' = any(r.views)
-        and (g->>'id')::int = m.matchup_id
-      limit 1
-    ) s on true
     where m.season = ${year}
     order by m.matchup_period_id, m.matchup_id`) as (EspnMatchup & { has_home: boolean; has_away: boolean })[]
   return rows.map(({ has_home, has_away, ...m }) =>
     (has_home && !m.home) || (has_away && !m.away) ? { ...m, home: null, away: null } : m
   )
+}
+
+// ESPN's win probability for each of `year`'s playoff games in `week`. They aren't in espn.matchup:
+// they come from the sync's newest stored copy of ESPN's matchup feed (mMatchupScore).
+async function getWinProbabilities(year: number, week: number): Promise<WinProbability[]> {
+  return (await sql`
+    with feed as (
+      select payload from espn.raw_response
+      where season = ${year} and scoring_period is null and 'mMatchupScore' = any(views)
+      order by fetched_at desc limit 1
+    )
+    select m.matchup_period_id::int as week_no, hm.name as home, am.name as away,
+           (g->'home'->>'winProbability')::float8 as "homeWin", (g->'away'->>'winProbability')::float8 as "awayWin"
+    from feed, jsonb_array_elements(feed.payload->'schedule') g
+    join espn.matchup m on m.season = ${year} and m.matchup_id = (g->>'id')::int and m.matchup_period_id = ${week}
+    join espn.team ht on ht.season = m.season and ht.team_id = m.home_team_id
+    join espn.member_manager_map hmm on hmm.member_id = ht.primary_owner
+    join league.manager hm on hm.manager_id = hmm.manager_id
+    join espn.team at on at.season = m.season and at.team_id = m.away_team_id
+    join espn.member_manager_map amm on amm.member_id = at.primary_owner
+    join league.manager am on am.manager_id = amm.manager_id`) as WinProbability[]
+}
+
+// The win probabilities, or none if they can't be read: a live card then just shows no chance
+async function winProbabilities(year: number, week: number): Promise<WinProbability[]> {
+  try {
+    return await getWinProbabilities(year, week)
+  } catch (e) {
+    console.error("ESPN win probabilities failed:", e instanceof Error ? e.name : "unknown")
+    return []
+  }
 }
 
 // Every team's starters in `year`'s league week `week`, with their NFL game's kickoff, left-over rows
@@ -77,11 +99,8 @@ export async function getLiveRound(year: number): Promise<LiveRound | null> {
   const open = matchups.filter((m) => !m.final && m.away !== null)
   if (!open.length) return null
   const week = Math.min(...open.map((m) => m.week_no))
-  return liveRound(
-    matchups.filter((m) => m.week_no === week),
-    await weekStarters(year, week),
-    new Date()
-  )
+  const [spots, probs] = await Promise.all([weekStarters(year, week), winProbabilities(year, week)])
+  return liveRound(withWinProbabilities(matchups.filter((m) => m.week_no === week), probs), spots, new Date())
 }
 
 // A finished season's playoff week replayed as if it were being played (the preview pages): the week
@@ -95,7 +114,7 @@ export async function getReplayRound(year: number, asOf: number): Promise<{ roun
   const kickoffs = spots.map((s) => s.kickoff).filter((k): k is Date => k != null)
   if (!kickoffs.length) return null
   const moment = replayMoment(kickoffs)
-  const unplayed = matchups.map((m) => ({ ...m, final: false, homeWin: null, awayWin: null }))
+  const unplayed = matchups.map((m) => ({ ...m, final: false }))
   return { round: withEstimates(liveRound(unplayed, atMoment(spots, moment), moment)), moment, week }
 }
 

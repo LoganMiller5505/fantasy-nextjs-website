@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, type LiveSpot } from "./live"
+import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, withWinProbabilities, type LiveSpot } from "./live"
 import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
@@ -151,4 +151,31 @@ test("winPct gives one team's chance as a whole percent, or null without ESPN's 
   const g = liveRound([game({ homeWin: 0.537, awayWin: 0.463 })], [], now)[pairKey("Logan", "Dillon")]
   expect([winPct(g.a), winPct(g.b)]).toEqual(["54%", "46%"])
   expect(winPct(liveRound([game()], [], now)[pairKey("Logan", "Dillon")].a)).toBeNull()
+})
+
+// Review fixes: when a starter counts as done
+test("a game 3.5 hours past kickoff counts as done before ESPN makes its stats official", () => {
+  const ended = new Date(now.getTime() - 4 * 3600 * 1000)
+  const r = liveRound([game()], [spot({ slot: "QB", kickoff: ended, official: false, points: 5, projected: 15 })], now)
+  const a = r[pairKey("Logan", "Dillon")].a
+  expect(a.starters[0].status).toBe("done")
+  expect([a.projected, a.left]).toEqual([5, 0])
+})
+
+test("a starter ESPN gave no NFL team (and so no game) is still to play, not done", () => {
+  const r = liveRound([game()], [spot({ slot: "RB", hasTeam: false, kickoff: null, points: null, projected: 12 })], now)
+  const a = r[pairKey("Logan", "Dillon")].a
+  expect(a.starters[0].status).toBe("to play")
+  expect([a.projected, a.left]).toEqual([12, 1])
+})
+
+// Review fix: ESPN's win probabilities are read on their own, so a bad read can't hold the bracket back
+test("withWinProbabilities matches each game by week and teams, whichever way round they're listed", () => {
+  const [m] = withWinProbabilities([game()], [{ week_no: 16, home: "Dillon", away: "Logan", homeWin: 0.7, awayWin: 0.3 }])
+  expect([m.home, m.homeWin, m.away, m.awayWin]).toEqual(["Logan", 0.3, "Dillon", 0.7])
+})
+
+test("withWinProbabilities leaves a game with no match, or from another week, without them", () => {
+  const out = withWinProbabilities([game(), game({ home: "Max", away: "Andy" })], [{ week_no: 15, home: "Logan", away: "Dillon", homeWin: 0.6, awayWin: 0.4 }])
+  expect(out.map((m) => [m.homeWin ?? null, m.awayWin ?? null])).toEqual([[null, null], [null, null]])
 })
