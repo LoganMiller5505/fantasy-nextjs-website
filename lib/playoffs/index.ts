@@ -1,0 +1,67 @@
+import "server-only"
+import { getStats } from "@/app/statistics/_lib/data"
+import { playedSides, seasonResults, type Side } from "@/app/statistics/_lib/stats"
+import { buildBracket } from "./bracket"
+import { playoffAppearances } from "./context"
+import { buildLadder } from "./ladder"
+import { leagueAsOf, phaseOf } from "./phase"
+import { seedTable } from "./seeds"
+import { finalStandings, type FinalPlace } from "./standings"
+import { seasonEnds, type SeasonEnd } from "./run"
+import { playoffStatus, type PlayoffStatus } from "./status"
+import type { Bracket, Ladder, Phase, Seed } from "./types"
+
+export * from "./types"
+export type { PlayoffStatus } from "./status"
+export type { FinalPlace } from "./standings"
+export type { RunGame, SeasonEnd } from "./run"
+
+// Everything a playoff home page concept draws from, for the live season or a replayed one
+export type PlayoffHome = {
+  year: number
+  live: boolean
+  asOf: number | null
+  phase: Phase
+  seeds: Seed[]
+  bracket: Bracket
+  ladder: Ladder
+  champions: Record<number, string> // earlier seasons' champions
+  appearances: Record<string, number> // championship brackets made, this season's included
+  standings: FinalPlace[] | null // places 1-12, once the season is over
+  status: Record<string, PlayoffStatus> // where each team stands, for tagging the power rankings
+  ends: Record<string, SeasonEnd> // each team's regular season and run through the bracket or the loser's bracket
+  sides: Side[] // every played side up to the replay point, for head-to-heads
+}
+
+// Seasons the playoff rules apply to (three playoff weeks), newest first
+export async function playoffSeasons(): Promise<number[]> {
+  const { league, seasons } = await getStats()
+  return seasons.filter((y) => league.weeks.filter((w) => w.year === y && w.is_playoff).length === 3)
+}
+
+export async function getPlayoffHome(opts: { year: number | null; asOf: number | null }): Promise<PlayoffHome> {
+  const stats = await getStats()
+  const year = opts.year ?? stats.current
+  const live = year === stats.current && opts.asOf == null
+  const asOf = live ? null : opts.asOf
+  const league = live ? stats.league : leagueAsOf(stats.league, year, asOf)
+  const sides = live ? stats.sides : playedSides(league)
+
+  const season = sides.filter((s) => s.year === year)
+  const division = new Map(league.teams.filter((t) => t.year === year).map((t) => [t.manager, t.division]))
+  const seeds = seedTable(season.filter((s) => !s.playoff), (m) => division.get(m) ?? null)
+  const playoffWeeks = league.weeks.filter((w) => w.year === year && w.is_playoff)
+  const playoffSides = season.filter((s) => s.playoff)
+  const bracket = buildBracket(seeds, playoffSides, playoffWeeks)
+  const ladder = buildLadder(seeds, playoffSides, playoffWeeks)
+  const phase = phaseOf(league, year)
+
+  const results = seasonResults(league, sides)
+  const champions = Object.fromEntries(results.filter((r) => r.year < year && r.champion).map((r) => [r.year, r.champion!]))
+  const appearances = playoffAppearances(results, year, seeds.slice(0, 6).map((s) => s.manager))
+
+  const standings = finalStandings({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
+  const status = playoffStatus(seeds, bracket, ladder)
+  const ends = seasonEnds({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
+  return { year, live, asOf, phase, seeds, bracket, ladder, champions, appearances, standings, status, ends, sides }
+}

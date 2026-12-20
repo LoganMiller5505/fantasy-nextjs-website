@@ -1,0 +1,68 @@
+import type { PlayoffHome } from "@/lib/playoffs"
+import { BracketTree } from "./bracket-tree"
+import { FinalStandings } from "./final-standings"
+import { Rankings } from "./home-sections"
+import { KnockedOut } from "./knocked-out"
+import { LosersBracket } from "./ladder"
+import { SeasonEndCard } from "./season-end"
+import { TaleOfTheTape } from "./tale-of-the-tape"
+import { TeamChip } from "./team-chip"
+
+// The home page once the playoffs begin. Once the season is over it opens with the champion's and last
+// place's cards and the final standings. Then the bracket, where clicking a game opens its tale of the
+// tape, who's been knocked out, the loser's bracket (its games open the same way) and the past champions.
+// Then the power rankings, each card tagged with where its team stands. Power rankings show for the
+// live season only unless `rankings` says otherwise (a replayed season would get this season's).
+export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffHome; rankings?: boolean }) {
+  const champion = home.bracket.champion
+  const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
+    ([a], [b]) => Number(b) - Number(a)
+  )
+
+  const bracket = (
+    <div className="space-y-2">
+      <BracketTree home={home} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+      <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>
+    </div>
+  )
+
+  return (
+    <div className="space-y-12">
+      <section className="space-y-5">
+        <h1 className="text-3xl font-semibold tracking-tight">{home.year} Playoffs</h1>
+        {home.standings && champion && <SeasonEndCard end={home.ends[champion]} kind="champion" year={home.year} />}
+        {home.standings && home.ladder.lastPlace && <SeasonEndCard end={home.ends[home.ladder.lastPlace]} kind="last" year={home.year} />}
+        {!home.standings && bracket}
+      </section>
+
+      {/* Once the season is over, the final standings come first and the bracket follows under its own heading */}
+      {home.standings && (
+        <>
+          <FinalStandings home={home} />
+          <section className="space-y-3">
+            <h2>Bracket</h2>
+            {bracket}
+          </section>
+        </>
+      )}
+
+      <KnockedOut home={home} />
+
+      <LosersBracket ladder={home.ladder} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+
+      {past.length > 0 && (
+        <section className="space-y-3">
+          <h2>Past champions</h2>
+          <div className="flex flex-wrap gap-4">
+            {past.map(([year, m]) => (
+              <TeamChip key={year} manager={m} size="md" sub={year} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {rankings && <Rankings status={home.status} />}
+
+    </div>
+  )
+}

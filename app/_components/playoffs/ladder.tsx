@@ -1,0 +1,122 @@
+import { ArrowDown, ArrowUp, ShieldCheck, Toilet } from "lucide-react"
+import { cn } from "cn"
+import type { Ladder as LadderData, Matchup, Rung, Slot } from "@/lib/playoffs"
+import { MatchupDetails } from "./matchup-details"
+import { TeamChip } from "./team-chip"
+import { fmt } from "./util"
+
+const place = (position: number) => `${position + 6}th`
+
+function Move({ move }: { move: Rung["move"] }) {
+  if (move === "up") return <ArrowUp className="size-3.5 text-green-600 dark:text-green-400" aria-label="Moved up" />
+  if (move === "down") return <ArrowDown className="size-3.5 text-red-600 dark:text-red-400" aria-label="Moved down" />
+  return <span className="size-3.5" />
+}
+
+function SafeBadge() {
+  return (
+    <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-green-600/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-green-700 dark:text-green-400">
+      <ShieldCheck className="size-3" aria-hidden /> Safe
+    </span>
+  )
+}
+
+function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
+      <span className="flex min-w-0 items-center gap-1">
+        <Move move={rung.move} />
+        <TeamChip manager={rung.manager} seed={rung.seed} />
+      </span>
+      {slot.points != null && <span className="tabular-nums text-xs">{fmt(slot.points)}</span>}
+    </div>
+  )
+}
+
+// The loser's bracket as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
+// 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
+// last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
+// With `details`, a game opens them on click (the tale of the tape, as in the bracket).
+export function Ladder({ ladder, details, className }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode; className?: string }) {
+  const weeks = ladder.weeks.filter((w) => w.status !== "later")
+  const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
+  const lastWeek = ladder.weeks.at(-1)
+  const bottom = lastWeek?.status === "next" ? lastWeek.games[2] : null
+  return (
+    <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
+      <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
+        <div />
+        {weeks.map((w) => (
+          <div key={w.week} className={cn("text-xs font-semibold", w.status === "next" && "text-(--highlight)")}>
+            Week {w.week}
+          </div>
+        ))}
+        <div className="text-xs font-semibold">{ladder.lastPlace ? "Final" : "Standing"}</div>
+
+        <div className="grid grid-rows-6 text-xs text-muted-foreground">
+          {[1, 2, 3, 4, 5, 6].map((p) => (
+            <div key={p} className="flex items-center gap-1">
+              {p === 6 && <Toilet className="size-3.5" aria-label="Last place" />}
+              {place(p)}
+            </div>
+          ))}
+        </div>
+        {weeks.map((w) => (
+          <div key={w.week} className="grid grid-rows-3 gap-1.5">
+            {w.games.map((g, i) => {
+              const card = (
+                <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                  <Cell slot={g.a} rung={w.order[i * 2]} />
+                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
+                </div>
+              )
+              return details && g.a.manager && g.b.manager ? (
+                <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g)}>
+                  {card}
+                </MatchupDetails>
+              ) : (
+                <div key={i}>{card}</div>
+              )
+            })}
+          </div>
+        ))}
+        <div className="grid grid-rows-6 text-sm">
+          {ladder.standing.map((r) => (
+            <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
+              <Move move={r.move} />
+              <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
+              {safe.has(r.manager) && <SafeBadge />}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 flex items-center gap-2 text-sm">
+        {ladder.lastPlace ? null : bottom ? (
+          <>
+            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} meet in the Toilet Bowl in Week {lastWeek!.week}.
+          </>
+        ) : ladder.safe.length ? (
+          <>
+            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            {ladder.safe.join(" and ")} {ladder.safe.length === 1 ? "is" : "are"} safe from last place. Everyone else can still finish last.
+          </>
+        ) : (
+          <span className="text-muted-foreground">Nobody is safe from last place yet.</span>
+        )}
+      </p>
+    </div>
+  )
+}
+
+// The loser's bracket with its heading, as it sits under the bracket. Last place's card sits up top with
+// the champion's (season-end.tsx).
+export function LosersBracket({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2>{"Loser's Bracket"}</h2>
+      <Ladder ladder={ladder} details={details} />
+      {details && <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>}
+    </section>
+  )
+}
