@@ -31,16 +31,14 @@ function StatGroup({ title, children }: { title: string; children: React.ReactNo
   )
 }
 
-// The team's season on ESPN: its best player, best and worst draft picks, best trade and how well it set
-// its lineups. Lines ESPN has nothing for are left out, and the whole group when it has nothing at all.
+// The team's season on ESPN: its best player, best and worst draft picks and best trade. Lines ESPN
+// has nothing for are left out, and the whole group when it has nothing at all.
 function OnEspn({ story }: { story: TeamStory }) {
   const items: [string, React.ReactNode][] = []
   if (story.mvp) items.push(["MVP", <>{shortName(story.mvp.name)} <span className="font-normal text-muted-foreground">{fmt(story.mvp.points)}</span></>])
   if (story.bestPick) items.push(["Best pick", `R${story.bestPick.round} ${story.bestPick.short}`])
   if (story.worstPick) items.push(["Worst pick", `R${story.worstPick.round} ${story.worstPick.short}`])
   if (story.bestTrade) items.push(["Best trade", `+${story.bestTrade.margin} pts`])
-  if (story.efficiency != null) items.push(["Lineups", `${(story.efficiency * 100).toFixed(1)}%`])
-  if (story.leftPerWeek != null) items.push(["Left on bench", `${story.leftPerWeek}/wk`])
   if (!items.length) return null
   return (
     <div className="space-y-1.5">

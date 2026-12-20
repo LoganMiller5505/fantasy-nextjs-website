@@ -17,8 +17,6 @@ export type TeamStory = {
   bestPick: DraftPickRow | null
   worstPick: DraftPickRow | null
   bestTrade: TradeSideRow | null
-  efficiency: number | null // share of the best possible lineup's points, 0-1
-  leftPerWeek: number | null // points a week the best lineup would have added
 }
 export type SeasonStory = { awards: Award[]; byTeam: Record<string, TeamStory> }
 
@@ -83,7 +81,6 @@ export function seasonStory(espn: Espn, base: RosterBase, year: number): SeasonS
   const byTeam = Object.fromEntries(
     [...managers].map((manager) => {
       const mine = picks.filter((p) => p.manager === manager).sort((a, b) => b.value - a.value)
-      const lineup = lineups.find((r) => r.player === manager)
       return [
         manager,
         {
@@ -91,8 +88,6 @@ export function seasonStory(espn: Espn, base: RosterBase, year: number): SeasonS
           bestPick: mine[0] ?? null,
           worstPick: mine.length > 1 ? mine.at(-1)! : null,
           bestTrade: trades.find((t) => t.manager === manager) ?? null,
-          efficiency: lineup?.Efficiency ?? null,
-          leftPerWeek: lineup?.["Left/wk"] ?? null,
         } satisfies TeamStory,
       ]
     })

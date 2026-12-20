@@ -47,7 +47,7 @@ test("awards with no data are left out", () => {
 
 test("a team with nothing on ESPN that season has every field empty", () => {
   const story = seasonStory(emptyEspn({ teams: [{ year: 2026, manager: "Logan", name: "Team" }] }), fakeBase([]), 2026)
-  expect(story.byTeam.Logan).toEqual({ mvp: null, bestPick: null, worstPick: null, bestTrade: null, efficiency: null, leftPerWeek: null })
+  expect(story.byTeam.Logan).toEqual({ mvp: null, bestPick: null, worstPick: null, bestTrade: null })
 })
 
 test("a team with no trades has no best trade", () => {
