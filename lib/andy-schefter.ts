@@ -1,17 +1,27 @@
 // Tweets live in the database (content.tweet, see lib/tweets.ts) and are posted from /andy-schefter by
 // whoever has TWEET_PASSWORD. This file holds the profile and the shared types.
 
-export type TweetImage = { src: string, alt: string, width: number, height: number }
+export type TweetImage = { id: string, src: string, alt: string, width: number, height: number }
 export type Tweet = {
   id: string
   date: string // "YYYY-MM-DD"
   text: string // newlines are kept; @mentions, #hashtags and links are tinted blue
   images?: TweetImage[] // up to 4
+  poll?: Poll | null // never with images, as on Twitter
   replies: number
   retweets: number
   likes: number
   views: number
+  // Andy's follow-ups under it, in order (tweet_reply rows with persona "andy")
+  followUps?: FollowUp[]
 }
+
+// One of Andy's follow-ups under his own tweet, written by the poster
+export type FollowUp = { id: string; text: string; likes: number }
+
+// A poll on a tweet: its options, each one's share of the votes (percent, adding up to 100), and how
+// many voted. Set by the poster; it's always over ("Final results").
+export type Poll = { options: string[]; shares: number[]; votes: number }
 
 export const PROFILE = {
   name: 'Andy Schefter',
@@ -24,3 +34,6 @@ export const PROFILE = {
   following: 12,
   followers: 10_000_000,
 }
+
+// How long after his tweet Andy posts a follow-up, in minutes: 5 to 90
+export const followUpDelay = () => 5 + Math.floor(Math.random() * 86)
