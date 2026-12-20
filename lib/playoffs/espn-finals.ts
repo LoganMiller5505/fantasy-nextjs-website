@@ -7,6 +7,7 @@ import type { Game, League } from "@/lib/league"
 // whole, never game by game, and a week the Sheet has any row for is the Sheet's.
 
 // One ESPN game. `away` is null for a bye; a team that doesn't map to a manager is null too.
+// `homeWin`/`awayWin` are ESPN's own win probabilities (0-1) while the game is on, when it has them.
 export type EspnMatchup = {
   year: number
   week_no: number
@@ -15,6 +16,8 @@ export type EspnMatchup = {
   homePoints: number | null
   awayPoints: number | null
   final: boolean
+  homeWin?: number | null
+  awayWin?: number | null
 }
 
 // The Sheet-shaped rows (both sides of every game) for `year`'s playoff weeks that ESPN has finished

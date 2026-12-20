@@ -1,6 +1,7 @@
 import { cn } from "cn"
 import type { Matchup, Slot } from "@/lib/playoffs"
 import type { LiveGame, LiveTeam } from "@/lib/playoffs/live"
+import { winLine } from "@/lib/playoffs/live"
 import { liveLine, liveTeam } from "./live-lineups"
 import { TeamChip } from "./team-chip"
 import { fmt } from "./util"
@@ -31,7 +32,7 @@ function SideRow({ slot, live }: { slot: Slot; live?: LiveTeam }) {
 }
 
 // A game as two stacked rows. `current` outlines the game being played next; `live` is that game on
-// ESPN while it's being played.
+// ESPN while it's being played, headed by ESPN's win probability ("In progress" when it has none).
 export function GameLine({
   game,
   current,
@@ -45,7 +46,7 @@ export function GameLine({
   live?: LiveGame
   className?: string
 }) {
-  const heading = [label, live && "In progress"].filter(Boolean).join(" · ")
+  const heading = [label, live && (winLine(live) ?? "In progress")].filter(Boolean).join(" · ")
   return (
     <div className={cn("rounded-lg border bg-card text-sm", current && "border-(--highlight) ring-1 ring-(--highlight)/30", className)}>
       {heading && <div className="border-b px-3 py-1 text-xs text-muted-foreground">{heading}</div>}

@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { dropStale, liveRound, matchLive, pairKey, type LiveSpot } from "./live"
+import { dropStale, liveRound, matchLive, pairKey, winLine, type LiveSpot } from "./live"
 import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
@@ -108,8 +108,8 @@ const bracket16 = buildBracket(seeds2025, upTo(15), weeks2025)
 const ladder16 = buildLadder(seeds2025, upTo(15), weeks2025)
 const liveGame = (a: string, b: string, week = 16) => ({
   week,
-  a: { manager: a, points: 0, projected: 0, left: 9, starters: [] },
-  b: { manager: b, points: 0, projected: 0, left: 9, starters: [] },
+  a: { manager: a, points: 0, projected: 0, left: 9, win: null, starters: [] },
+  b: { manager: b, points: 0, projected: 0, left: 9, win: null, starters: [] },
 })
 const roundOf = (...games: ReturnType<typeof liveGame>[]) => Object.fromEntries(games.map((g) => [pairKey(g.a.manager, g.b.manager), g]))
 
@@ -127,4 +127,22 @@ test("matchLive keeps games the bracket and the ladder have that week, and drops
 
 test("matchLive drops a real pairing from a different week", () => {
   expect(matchLive(bracket16, ladder16, roundOf(liveGame("Whieldon", "Robert", 17)))).toEqual({})
+})
+
+// ESPN's own win probability for each side, from its matchup feed
+test("each team carries ESPN's win probability, or null when ESPN has none", () => {
+  const r = liveRound([game({ homeWin: 0.4, awayWin: 0.6 })], [], now)
+  const g = r[pairKey("Logan", "Dillon")]
+  expect([g.a.win, g.b.win]).toEqual([0.4, 0.6])
+  expect(liveRound([game()], [], now)[pairKey("Logan", "Dillon")].a.win).toBeNull()
+})
+
+test("winLine names the favourite and their chance, rounded to a whole percent", () => {
+  expect(winLine(liveRound([game({ homeWin: 0.4, awayWin: 0.6 })], [], now)[pairKey("Logan", "Dillon")])).toBe("Dillon 60% to win")
+  expect(winLine(liveRound([game({ homeWin: 0.537, awayWin: 0.463 })], [], now)[pairKey("Logan", "Dillon")])).toBe("Logan 54% to win")
+})
+
+test("winLine calls an even game a toss-up, and gives nothing without ESPN's numbers", () => {
+  expect(winLine(liveRound([game({ homeWin: 0.5, awayWin: 0.5 })], [], now)[pairKey("Logan", "Dillon")])).toBe("Toss-up")
+  expect(winLine(liveRound([game()], [], now)[pairKey("Logan", "Dillon")])).toBeNull()
 })

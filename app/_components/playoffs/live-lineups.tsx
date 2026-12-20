@@ -2,7 +2,7 @@ import { Check } from "lucide-react"
 import { cn } from "cn"
 import { shortName } from "@/app/statistics/_lib/espn/draft"
 import type { Matchup } from "@/lib/playoffs"
-import { pairKey, type LiveGame, type LiveRound, type LiveTeam } from "@/lib/playoffs/live"
+import { pairKey, winLine, type LiveGame, type LiveRound, type LiveTeam } from "@/lib/playoffs/live"
 import { fmt } from "./util"
 
 // The live game for a bracket or ladder game, when its round is being played
@@ -49,7 +49,7 @@ export function LiveLineups({ game, order }: { game: LiveGame; order: [string, s
   const [a, b] = order.map((m) => liveTeam(game, m)!)
   return (
     <div className="space-y-2 border-t pt-3">
-      <h3 className="text-xs font-semibold text-muted-foreground">In progress · points / projected</h3>
+      <h3 className="text-xs font-semibold text-muted-foreground">{winLine(game) ?? "In progress"} · points / projected</h3>
       <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
         <Lineup team={a} />
         <Lineup team={b} />

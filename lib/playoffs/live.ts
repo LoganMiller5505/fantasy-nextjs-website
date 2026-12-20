@@ -22,7 +22,8 @@ export type LiveSpot = {
 }
 export type LiveStatus = "done" | "playing" | "to play"
 export type LiveStarter = { name: string; slot: string; points: number | null; projected: number | null; status: LiveStatus }
-export type LiveTeam = { manager: string; points: number; projected: number; left: number; starters: LiveStarter[] }
+// win: ESPN's probability (0-1) that this team wins, null when ESPN has none
+export type LiveTeam = { manager: string; points: number; projected: number; left: number; win: number | null; starters: LiveStarter[] }
 export type LiveGame = { week: number; a: LiveTeam; b: LiveTeam }
 // Keyed by pairKey of the two managers
 export type LiveRound = Record<string, LiveGame>
@@ -48,7 +49,7 @@ function headedFor(s: LiveStarter): number {
   return s.projected ?? 0
 }
 
-function team(manager: string, spots: LiveSpot[], now: Date): LiveTeam {
+function team(manager: string, win: number | null | undefined, spots: LiveSpot[], now: Date): LiveTeam {
   const starters = spots
     .filter((s) => s.manager === manager)
     .map((s) => ({ name: s.name, slot: s.slot, points: s.points, projected: s.projected, status: status(s, now) }))
@@ -58,8 +59,18 @@ function team(manager: string, spots: LiveSpot[], now: Date): LiveTeam {
     points: round2(starters.reduce((t, s) => t + (s.points ?? 0), 0)),
     projected: round2(starters.reduce((t, s) => t + headedFor(s), 0)),
     left: starters.filter((s) => s.status !== "done").length,
+    win: win ?? null,
     starters,
   }
+}
+
+// ESPN's call on a live game: "Dillon 60% to win", "Toss-up" when it's even, null without its numbers
+export function winLine(game: LiveGame): string | null {
+  const { a, b } = game
+  if (a.win == null || b.win == null) return null
+  if (Math.round(a.win * 100) === Math.round(b.win * 100)) return "Toss-up"
+  const fav = a.win > b.win ? a : b
+  return `${fav.manager} ${Math.round(fav.win! * 100)}% to win`
 }
 
 // ESPN keeps a starter's row after he's dropped mid-week, so a slot can show more players than the
@@ -87,7 +98,7 @@ export function liveRound(matchups: EspnMatchup[], spots: LiveSpot[], now: Date)
   return Object.fromEntries(
     matchups
       .filter((m) => !m.final && m.home && m.away)
-      .map((m) => [pairKey(m.home!, m.away!), { week: m.week_no, a: team(m.home!, spots, now), b: team(m.away!, spots, now) }])
+      .map((m) => [pairKey(m.home!, m.away!), { week: m.week_no, a: team(m.home!, m.homeWin, spots, now), b: team(m.away!, m.awayWin, spots, now) }])
   )
 }
 

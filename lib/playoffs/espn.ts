@@ -9,13 +9,16 @@ import { seasonStory, type SeasonStory } from "./story"
 // hasn't uploaded yet), the round being played, and the finished season's story.
 
 // `year`'s playoff games on ESPN, byes included. A game with a team that doesn't map to a manager
-// comes back with both sides null, so it can't pass for a bye and holds its week back.
+// comes back with both sides null, so it can't pass for a bye and holds its week back. ESPN's win
+// probabilities aren't in espn.matchup: they come from the sync's stored copy of ESPN's matchup feed
+// (mMatchupScore), as of its last fetch.
 export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
   const rows = (await sql`
     select m.season::int as year, m.matchup_period_id::int as week_no,
            m.home_team_id is not null as has_home, m.away_team_id is not null as has_away,
            hm.name as home, am.name as away,
-           m.home_points::float8 as "homePoints", m.away_points::float8 as "awayPoints", m.is_final as final
+           m.home_points::float8 as "homePoints", m.away_points::float8 as "awayPoints", m.is_final as final,
+           (s.game->'home'->>'winProbability')::float8 as "homeWin", (s.game->'away'->>'winProbability')::float8 as "awayWin"
     from espn.matchup m
     join espn.matchup_period mp on mp.season = m.season and mp.matchup_period_id = m.matchup_period_id and mp.is_playoff
     left join espn.team ht on ht.season = m.season and ht.team_id = m.home_team_id
@@ -24,6 +27,13 @@ export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
     left join espn.team at on at.season = m.season and at.team_id = m.away_team_id
     left join espn.member_manager_map amm on amm.member_id = at.primary_owner
     left join league.manager am on am.manager_id = amm.manager_id
+    left join lateral (
+      select g as game
+      from espn.raw_response r, jsonb_array_elements(r.payload->'schedule') g
+      where r.season = m.season and r.scoring_period is null and 'mMatchupScore' = any(r.views)
+        and (g->>'id')::int = m.matchup_id
+      limit 1
+    ) s on true
     where m.season = ${year}
     order by m.matchup_period_id, m.matchup_id`) as (EspnMatchup & { has_home: boolean; has_away: boolean })[]
   return rows.map(({ has_home, has_away, ...m }) =>
