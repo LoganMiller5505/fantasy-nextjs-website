@@ -3,6 +3,7 @@ import { getRosters } from "@/app/statistics/_lib/data"
 import { sql } from "@/lib/db"
 import type { EspnMatchup } from "./espn-finals"
 import { dropStale, liveRound, type LiveRound, type LiveSpot } from "./live"
+import { atMoment, replayMoment, withEstimates } from "./replay"
 import { seasonStory, type SeasonStory } from "./story"
 
 // The ESPN reads behind the playoff home page: the season's playoff games (to fill weeks the Sheet
@@ -41,13 +42,9 @@ export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
   )
 }
 
-// The playoff week being played on ESPN, if one is: its unfinished games, each team's starters with
-// their NFL game's kickoff. Null once every playoff game of `year` is final (or none has started).
-export async function getLiveRound(year: number): Promise<LiveRound | null> {
-  const matchups = await getEspnMatchups(year)
-  const open = matchups.filter((m) => !m.final && m.away !== null)
-  if (!open.length) return null
-  const week = Math.min(...open.map((m) => m.week_no))
+// Every team's starters in `year`'s league week `week`, with their NFL game's kickoff, left-over rows
+// from dropped players taken out (dropStale)
+async function weekStarters(year: number, week: number): Promise<LiveSpot[]> {
   const [spots, slots] = await Promise.all([
     sql`
     select m.name as manager, p.full_name as name, l.abbrev as slot, r.points::float8 as points,
@@ -70,11 +67,36 @@ export async function getLiveRound(year: number): Promise<LiveRound | null> {
     where r.season = ${year} and l.is_starter`,
   ])
   const counts = Object.fromEntries((slots as { slot: string; count: number }[]).map((r) => [r.slot, r.count]))
+  return dropStale(spots as LiveSpot[], counts)
+}
+
+// The playoff week being played on ESPN, if one is: its unfinished games, each team's starters with
+// their NFL game's kickoff. Null once every playoff game of `year` is final (or none has started).
+export async function getLiveRound(year: number): Promise<LiveRound | null> {
+  const matchups = await getEspnMatchups(year)
+  const open = matchups.filter((m) => !m.final && m.away !== null)
+  if (!open.length) return null
+  const week = Math.min(...open.map((m) => m.week_no))
   return liveRound(
     matchups.filter((m) => m.week_no === week),
-    dropStale(spots as LiveSpot[], counts),
+    await weekStarters(year, week),
     new Date()
   )
+}
+
+// A finished season's playoff week replayed as if it were being played (the preview pages): the week
+// after `asOf`, stopped at 4:30pm ET on its Sunday, with each side's chance estimated (replay.ts).
+// Null when that week isn't a playoff week ESPN has.
+export async function getReplayRound(year: number, asOf: number): Promise<{ round: LiveRound; moment: Date; week: number } | null> {
+  const week = asOf + 1
+  const matchups = (await getEspnMatchups(year)).filter((m) => m.week_no === week)
+  if (!matchups.length) return null
+  const spots = await weekStarters(year, week)
+  const kickoffs = spots.map((s) => s.kickoff).filter((k): k is Date => k != null)
+  if (!kickoffs.length) return null
+  const moment = replayMoment(kickoffs)
+  const unplayed = matchups.map((m) => ({ ...m, final: false, homeWin: null, awayWin: null }))
+  return { round: withEstimates(liveRound(unplayed, atMoment(spots, moment), moment)), moment, week }
 }
 
 // A finished season's story: awards and each team's season, from the same ESPN data as the stats tabs

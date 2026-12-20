@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { cn } from "cn"
 import { getPlayoffHome, playoffSeasons } from "@/lib/playoffs"
-import { getLiveRound, getSeasonStory } from "@/lib/playoffs/espn"
+import { getLiveRound, getReplayRound, getSeasonStory } from "@/lib/playoffs/espn"
 import { matchLive } from "@/lib/playoffs/live"
 import { parsePreviewParams } from "@/lib/playoffs/phase"
 import { PlayoffHomePage } from "@/app/_components/playoffs/playoff-home"
@@ -20,11 +20,16 @@ const PHASES = [
 export default async function PlayoffPreview(props: PageProps<"/playoff-preview">) {
   const { year, asOf } = parsePreviewParams(await props.searchParams, await playoffSeasons())
   const home = await getPlayoffHome({ year, asOf })
-  // Live scores only for the live season: a replay is a finished week. The story is any finished season's.
-  const [live, story] = await Promise.all([
+  // The live season's round being played comes from ESPN as it stands. A replay's is the next week as
+  // it stood on its Sunday afternoon, with estimated chances (lib/playoffs/replay.ts). The story is any
+  // finished season's.
+  const replaying = !home.live && home.asOf != null && home.phase.kind === "round"
+  const [live, replay, story] = await Promise.all([
     home.live ? soft("live scores", () => getLiveRound(home.year)) : null,
+    replaying ? soft("replayed round", () => getReplayRound(home.year, home.asOf!)) : null,
     home.standings ? soft("season story", () => getSeasonStory(home.year)) : null,
   ])
+  const round = live ?? replay?.round ?? null
   const query = home.live ? "" : `?year=${home.year}${home.asOf != null ? `&asOf=${home.asOf}` : ""}`
   const pill = (active: boolean) =>
     cn("whitespace-nowrap rounded-md px-2 py-1 text-xs", active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")
@@ -42,6 +47,14 @@ export default async function PlayoffPreview(props: PageProps<"/playoff-preview"
         {!home.live && (
           <p className="px-1 text-xs text-muted-foreground">2025 sample: there were no power rankings that year, so this season&apos;s are shown to preview the layout.</p>
         )}
+        {replay && (
+          <p className="px-1 text-xs text-muted-foreground">
+            Week {replay.week} as it stood at{" "}
+            {replay.moment.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" })}:
+            finished games show final points, the rest their projections. Win chances are estimated from the projections, since ESPN
+            kept none for {home.year}.
+          </p>
+        )}
       </div>
       {home.phase.kind === "regular" ? (
         <div className="space-y-1 rounded-lg border p-6">
@@ -49,7 +62,7 @@ export default async function PlayoffPreview(props: PageProps<"/playoff-preview"
           <p className="text-muted-foreground">{phaseTitle(home).detail}. Until then the home page stays as it is. Pick a 2025 view above to see the playoff page.</p>
         </div>
       ) : (
-        <PlayoffHomePage home={home} rankings live={live && matchLive(home.bracket, home.ladder, live)} story={story} />
+        <PlayoffHomePage home={home} rankings live={round && matchLive(home.bracket, home.ladder, round)} story={story} />
       )}
     </>
   )
