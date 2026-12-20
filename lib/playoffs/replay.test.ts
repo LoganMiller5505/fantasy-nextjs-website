@@ -72,6 +72,19 @@ test("atMoment: a game over by then keeps its final points; one under way or to 
   ])
 })
 
+// 2025 has no live numbers from ESPN, so a replay estimates where each side is headed
+test("withEstimates gives a replayed team with no projection: done points + max(points, projection) while playing + projection to play", () => {
+  const a = { ...team("A", [
+    { projected: 21, points: 24.1, status: "done" },
+    { projected: 14.2, points: 10, status: "playing" },
+    { projected: 15, status: "to play" },
+    { projected: null, status: "to play" },
+  ]), projected: null }
+  const b = { ...team("B", [{ projected: 10, status: "to play" }]), projected: 120 }
+  const out = withEstimates({ "A|B": { week: 16, a, b } })
+  expect([out["A|B"].a.projected, out["A|B"].b.projected]).toEqual([53.3, 120])
+})
+
 test("withEstimates fills in games ESPN has no chance for, and leaves ESPN's own alone", () => {
   const a = team("A", [{ projected: 20, status: "to play" }])
   const b = team("B", [{ projected: 10, status: "to play" }])

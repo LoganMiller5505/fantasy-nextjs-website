@@ -1,10 +1,11 @@
-import { GAME_HOURS, type LiveRound, type LiveSpot, type LiveTeam } from "./live"
+import { GAME_HOURS, type LiveRound, type LiveSpot, type LiveStarter, type LiveTeam } from "./live"
 
 // Replaying a finished season's round as if it were being played, for the preview pages. ESPN keeps
 // each player's final points, projection and kickoff, but no snapshots from during the games and no
 // win probabilities for past seasons. So a replay stops the clock at a fixed moment of the week's
-// Sunday, shows final points for games over by then and nothing yet for the rest, and estimates each
-// side's chance the way ESPN's live numbers behave.
+// Sunday, shows final points for games over by then and nothing yet for the rest, and estimates where
+// each side is headed and its chance, the way ESPN's live numbers behave. Live games use ESPN's own
+// numbers only; these estimates are for replays.
 
 // How much a starter's final score spreads around his projection, as a multiple of √projection. Real
 // misses run about 2.1√p (2024-2026 starters), but ESPN's live probabilities are more cautious: 4.5√p
@@ -21,13 +22,22 @@ function phi(z: number): number {
   return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2
 }
 
+// What a starter adds to his team's estimated total: his points once his game is over, the better of
+// his points and his projection while it's on, his projection before it starts
+function headedFor(s: LiveStarter): number {
+  if (s.status === "done") return s.points ?? 0
+  if (s.status === "playing") return Math.max(s.points ?? 0, s.projected ?? 0)
+  return s.projected ?? 0
+}
+const estimateProjected = (t: LiveTeam) => round2(t.starters.reduce((total, s) => total + headedFor(s), 0))
+
 // Each side's chance of winning, from where they're headed and how much is still to play: every
 // starter not done adds spread in proportion to his projection
 export function estimateWin(a: LiveTeam, b: LiveTeam): [number, number] {
   const spread = (t: LiveTeam) =>
     t.starters.filter((s) => s.status !== "done").reduce((v, s) => v + SPREAD * SPREAD * Math.max(s.projected ?? 0, 1), 0)
   const variance = spread(a) + spread(b)
-  const lead = a.projected - b.projected
+  const lead = (a.projected ?? estimateProjected(a)) - (b.projected ?? estimateProjected(b))
   if (variance === 0) return lead > 0 ? [1, 0] : lead < 0 ? [0, 1] : [0.5, 0.5]
   const p = round2(phi(lead / Math.sqrt(variance)))
   return [p, round2(1 - p)]
@@ -53,13 +63,15 @@ export function atMoment(spots: LiveSpot[], moment: Date): LiveSpot[] {
   })
 }
 
-// Fills in an estimated chance for every game that has none from ESPN
+// Fills in an estimated projected total and chance wherever ESPN has none
 export function withEstimates(round: LiveRound): LiveRound {
   return Object.fromEntries(
     Object.entries(round).map(([key, g]) => {
-      if (g.a.win != null && g.b.win != null) return [key, g]
-      const [a, b] = estimateWin(g.a, g.b)
-      return [key, { ...g, a: { ...g.a, win: a }, b: { ...g.b, win: b } }]
+      const a = { ...g.a, projected: g.a.projected ?? estimateProjected(g.a) }
+      const b = { ...g.b, projected: g.b.projected ?? estimateProjected(g.b) }
+      if (a.win != null && b.win != null) return [key, { ...g, a, b }]
+      const [aWin, bWin] = estimateWin(a, b)
+      return [key, { ...g, a: { ...a, win: aWin }, b: { ...b, win: bWin } }]
     })
   )
 }

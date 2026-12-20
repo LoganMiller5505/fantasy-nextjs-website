@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, withWinProbabilities, type LiveSpot } from "./live"
+import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, withLiveOdds, type LiveOdds, type LiveSpot } from "./live"
 import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
@@ -30,20 +30,18 @@ test("status: official is done, past kickoff is playing, future is to play, bye 
   expect(r[pairKey("Logan", "Dillon")].a.starters.map((s) => s.status)).toEqual(["done", "playing", "to play", "done"])
 })
 
-test("projected total = done points + max(points, projection) while playing + projection to play", () => {
+// Projected totals are ESPN's only: the site doesn't make up its own
+test("without ESPN's live projection, a team has no projected total", () => {
   const r = liveRound([game()], [
     spot({ slot: "QB", official: true, kickoff: before, points: 24.1, projected: 21 }),
-    spot({ slot: "RB", kickoff: before, points: 10, projected: 14.2 }),
     spot({ slot: "WR", kickoff: after, projected: 15 }),
   ], now)
-  expect(r[pairKey("Logan", "Dillon")].a.projected).toBe(53.3)
+  expect(r[pairKey("Logan", "Dillon")].a.projected).toBeNull()
 })
 
-test("a bye or a missing projection adds 0, never NaN", () => {
+test("a bye or a missing projection adds 0 points, never NaN", () => {
   const r = liveRound([game()], [spot({ slot: "TE", kickoff: null }), spot({ slot: "K", kickoff: after, projected: null })], now)
-  const a = r[pairKey("Logan", "Dillon")].a
-  expect(a.projected).toBe(0)
-  expect(a.points).toBe(0)
+  expect(r[pairKey("Logan", "Dillon")].a.points).toBe(0)
 })
 
 test("points are the starters' points so far; left counts starters not done", () => {
@@ -159,23 +157,35 @@ test("a game 3.5 hours past kickoff counts as done before ESPN makes its stats o
   const r = liveRound([game()], [spot({ slot: "QB", kickoff: ended, official: false, points: 5, projected: 15 })], now)
   const a = r[pairKey("Logan", "Dillon")].a
   expect(a.starters[0].status).toBe("done")
-  expect([a.projected, a.left]).toEqual([5, 0])
+  expect(a.left).toBe(0)
 })
 
 test("a starter ESPN gave no NFL team (and so no game) is still to play, not done", () => {
   const r = liveRound([game()], [spot({ slot: "RB", hasTeam: false, kickoff: null, points: null, projected: 12 })], now)
   const a = r[pairKey("Logan", "Dillon")].a
   expect(a.starters[0].status).toBe("to play")
-  expect([a.projected, a.left]).toEqual([12, 1])
+  expect(a.left).toBe(1)
 })
 
 // Review fix: ESPN's win probabilities are read on their own, so a bad read can't hold the bracket back
-test("withWinProbabilities matches each game by week and teams, whichever way round they're listed", () => {
-  const [m] = withWinProbabilities([game()], [{ week_no: 16, home: "Dillon", away: "Logan", homeWin: 0.7, awayWin: 0.3 }])
-  expect([m.home, m.homeWin, m.away, m.awayWin]).toEqual(["Logan", 0.3, "Dillon", 0.7])
+const odds = (over: Partial<LiveOdds> = {}): LiveOdds => ({
+  week_no: 16, home: "Logan", away: "Dillon", homeWin: null, awayWin: null, homeProjected: null, awayProjected: null, ...over,
 })
 
-test("withWinProbabilities leaves a game with no match, or from another week, without them", () => {
-  const out = withWinProbabilities([game(), game({ home: "Max", away: "Andy" })], [{ week_no: 15, home: "Logan", away: "Dillon", homeWin: 0.6, awayWin: 0.4 }])
-  expect(out.map((m) => [m.homeWin ?? null, m.awayWin ?? null])).toEqual([[null, null], [null, null]])
+test("withLiveOdds matches each game by week and teams, whichever way round they're listed", () => {
+  const [m] = withLiveOdds([game()], [odds({ home: "Dillon", away: "Logan", homeWin: 0.7, awayWin: 0.3, homeProjected: 120.5, awayProjected: 99.25 })])
+  expect([m.home, m.homeWin, m.homeProjected, m.away, m.awayWin, m.awayProjected]).toEqual(["Logan", 0.3, 99.25, "Dillon", 0.7, 120.5])
+})
+
+// ESPN's live projection allows for how far into his game each player is; ours can't (2026 W15:
+// Brady 106.77 v Ethan 98.46 by ours, 100.25 v 103.53 by ESPN, which made its 39% look wrong)
+test("a team's projected total is ESPN's own live projection when the feed has one", () => {
+  const spots = [spot({ slot: "TE", kickoff: before, points: 0, projected: 15.21 })]
+  const r = liveRound([game({ homeProjected: 100.24872567, awayProjected: null })], spots, now)[pairKey("Logan", "Dillon")]
+  expect([r.a.projected, r.b.projected]).toEqual([100.25, null])
+})
+
+test("withLiveOdds leaves a game with no match, or from another week, without them", () => {
+  const out = withLiveOdds([game(), game({ home: "Max", away: "Andy" })], [odds({ week_no: 15, homeWin: 0.6, awayWin: 0.4, homeProjected: 110 })])
+  expect(out.map((m) => [m.homeWin ?? null, m.awayWin ?? null, m.homeProjected ?? null])).toEqual([[null, null, null], [null, null, null]])
 })

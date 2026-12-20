@@ -41,8 +41,7 @@ function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: Liv
           <span className="text-right text-xs tabular-nums">
             <span className="block">{fmt(live.points)}</span>
             <span className="block whitespace-nowrap text-muted-foreground">
-              proj {fmt(live.projected)}
-              {winPct(live) && ` · ${winPct(live)}`}
+              {[live.projected != null && `proj ${fmt(live.projected)}`, winPct(live)].filter(Boolean).join(" · ")}
             </span>
           </span>
         )

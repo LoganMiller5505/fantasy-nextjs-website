@@ -14,8 +14,8 @@ export function liveFor(live: LiveRound | null | undefined, game: Matchup): Live
 export const liveTeam = (game: LiveGame | undefined, manager: string | null): LiveTeam | undefined =>
   game && manager ? [game.a, game.b].find((t) => t.manager === manager) : undefined
 
-// Where a live team is headed: "proj 128.1 · 3 left"
-export const liveLine = (t: LiveTeam) => `proj ${fmt(t.projected)} · ${t.left} left`
+// Where a live team is headed: "proj 128.10 · 3 left", or "3 left" when ESPN has no projection
+export const liveLine = (t: LiveTeam) => [t.projected != null && `proj ${fmt(t.projected)}`, `${t.left} left`].filter(Boolean).join(" · ")
 
 function Lineup({ team }: { team: LiveTeam }) {
   return (

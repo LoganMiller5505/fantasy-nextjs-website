@@ -22,26 +22,36 @@ export type LiveSpot = {
 }
 export type LiveStatus = "done" | "playing" | "to play"
 export type LiveStarter = { name: string; slot: string; points: number | null; projected: number | null; status: LiveStatus }
-// win: ESPN's probability (0-1) that this team wins, null when ESPN has none
-export type LiveTeam = { manager: string; points: number; projected: number; left: number; win: number | null; starters: LiveStarter[] }
+// win and projected: ESPN's probability (0-1) that this team wins and its live projected total, null
+// when ESPN has none
+export type LiveTeam = { manager: string; points: number; projected: number | null; left: number; win: number | null; starters: LiveStarter[] }
 export type LiveGame = { week: number; a: LiveTeam; b: LiveTeam }
 // Keyed by pairKey of the two managers
 export type LiveRound = Record<string, LiveGame>
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join("|")
 
-// One game's win probabilities from ESPN's matchup feed, read apart from the games themselves
-export type WinProbability = { week_no: number; home: string; away: string; homeWin: number | null; awayWin: number | null }
+// One game's live numbers from ESPN's matchup feed, read apart from the games themselves: each side's
+// win probability and live projected total
+export type LiveOdds = {
+  week_no: number
+  home: string
+  away: string
+  homeWin: number | null
+  awayWin: number | null
+  homeProjected: number | null
+  awayProjected: number | null
+}
 
-// `matchups` with ESPN's win probabilities attached, matched on week and the two managers (either
-// way round). A game with no match gets none.
-export function withWinProbabilities(matchups: EspnMatchup[], probs: WinProbability[]): EspnMatchup[] {
-  const byGame = new Map(probs.map((p) => [`${p.week_no}:${pairKey(p.home, p.away)}`, p]))
+// `matchups` with ESPN's live numbers attached, matched on week and the two managers (either way
+// round). A game with no match gets none.
+export function withLiveOdds(matchups: EspnMatchup[], odds: LiveOdds[]): EspnMatchup[] {
+  const byGame = new Map(odds.map((o) => [`${o.week_no}:${pairKey(o.home, o.away)}`, o]))
   return matchups.map((m) => {
-    const p = m.home && m.away ? byGame.get(`${m.week_no}:${pairKey(m.home, m.away)}`) : undefined
-    if (!p) return { ...m, homeWin: null, awayWin: null }
-    const flipped = p.home !== m.home
-    return { ...m, homeWin: flipped ? p.awayWin : p.homeWin, awayWin: flipped ? p.homeWin : p.awayWin }
+    const o = m.home && m.away ? byGame.get(`${m.week_no}:${pairKey(m.home, m.away)}`) : undefined
+    if (!o) return { ...m, homeWin: null, awayWin: null, homeProjected: null, awayProjected: null }
+    const [home, away] = o.home === m.home ? (["home", "away"] as const) : (["away", "home"] as const)
+    return { ...m, homeWin: o[`${home}Win`], awayWin: o[`${away}Win`], homeProjected: o[`${home}Projected`], awayProjected: o[`${away}Projected`] }
   })
 }
 
@@ -65,15 +75,8 @@ function status(s: LiveSpot, now: Date): LiveStatus {
   return s.kickoff <= now ? "playing" : "to play"
 }
 
-// What a starter adds to his team's projected total: his points once his game is over, the better of
-// his points and his projection while it's on, his projection before it starts
-function headedFor(s: LiveStarter): number {
-  if (s.status === "done") return s.points ?? 0
-  if (s.status === "playing") return Math.max(s.points ?? 0, s.projected ?? 0)
-  return s.projected ?? 0
-}
-
-function team(manager: string, win: number | null | undefined, spots: LiveSpot[], now: Date): LiveTeam {
+// `espn` is ESPN's own win probability and live projected total for the team, when the feed has them
+function team(manager: string, espn: { win?: number | null; projected?: number | null }, spots: LiveSpot[], now: Date): LiveTeam {
   const starters = spots
     .filter((s) => s.manager === manager)
     .map((s) => ({ name: s.name, slot: s.slot, points: s.points, projected: s.projected, status: status(s, now) }))
@@ -81,9 +84,9 @@ function team(manager: string, win: number | null | undefined, spots: LiveSpot[]
   return {
     manager,
     points: round2(starters.reduce((t, s) => t + (s.points ?? 0), 0)),
-    projected: round2(starters.reduce((t, s) => t + headedFor(s), 0)),
+    projected: espn.projected == null ? null : round2(espn.projected),
     left: starters.filter((s) => s.status !== "done").length,
-    win: win ?? null,
+    win: espn.win ?? null,
     starters,
   }
 }
@@ -125,7 +128,14 @@ export function liveRound(matchups: EspnMatchup[], spots: LiveSpot[], now: Date)
   return Object.fromEntries(
     matchups
       .filter((m) => !m.final && m.home && m.away)
-      .map((m) => [pairKey(m.home!, m.away!), { week: m.week_no, a: team(m.home!, m.homeWin, spots, now), b: team(m.away!, m.awayWin, spots, now) }])
+      .map((m) => [
+        pairKey(m.home!, m.away!),
+        {
+          week: m.week_no,
+          a: team(m.home!, { win: m.homeWin, projected: m.homeProjected }, spots, now),
+          b: team(m.away!, { win: m.awayWin, projected: m.awayProjected }, spots, now),
+        },
+      ])
   )
 }
 
