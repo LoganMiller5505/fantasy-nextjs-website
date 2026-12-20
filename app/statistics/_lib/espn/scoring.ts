@@ -16,22 +16,6 @@ export function positionScoring(base: RosterBase, scope: Scope) {
   return { columns: [...GROUPS], rows, average }
 }
 
-export type Mvp = { name: string; position: string; points: number; starts: number }
-
-// Each manager's top three players by points scored in their lineup
-export function teamMvps(base: RosterBase, scope: Scope) {
-  return [...groupBy(base.starts.filter(inScope(scope)), (s) => s.manager)]
-    .map(([manager, mine]) => {
-      const total = sum(mine.map(pts))
-      const players: Mvp[] = [...groupBy(mine, (s) => s.player_id)]
-        .map(([id, spots]) => ({ name: base.name(id), position: base.position(id), points: round(sum(spots.map(pts)), 1), starts: spots.length }))
-        .sort((a, b) => b.points - a.points)
-        .slice(0, 3)
-      return { manager, total: round(total, 1), share: total ? players[0].points / total : 0, players }
-    })
-    .sort((a, b) => b.share - a.share)
-}
-
 export const CATEGORIES = ["Yards", "Receptions", "Touchdowns", "Turnovers", "Kicking", "Defense", "Other"] as const
 
 // Starters' points per week from each kind of stat, and touchdowns' share of the total. Kickers and

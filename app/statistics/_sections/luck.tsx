@@ -14,7 +14,7 @@ import type { scheduleSwap } from "../_lib/more-stats"
 import { CLOSE_GAME, type LuckRow, type Scope } from "../_lib/stats"
 import { ScheduleSwap } from "./schedule-swap"
 import type { LuckAdditionsData } from "../_lib/espn/additions"
-import { LuckAdditions } from "./additions/luck"
+import { BiggestUpsets } from "./additions/luck"
 
 const columnHelper = createColumnHelper<DataTableFeatures, LuckRow>()
 const keys = ["Record", "All-play", "All-play%", "Exp W", "Luck", "Median", "Lucky W", "Unlucky L", "Close"] as const
@@ -53,8 +53,7 @@ const config = {
 } satisfies ChartConfig
 
 // The headline (luck vs expected wins) first, then the quick tables that explain it, then the
-// full breakdown, how teams fared against ESPN's projections and opponents' lineups, and the
-// what-if schedules
+// full breakdown and ESPN's biggest upsets, and the what-if schedules
 export function LuckView({
   initialScope,
   scopes,
@@ -161,8 +160,8 @@ export function LuckView({
             highlight={(r) => r.player === highlighted}
           />
         </Panel>
+        <BiggestUpsets upsets={espn[String(scope)]} scope={scope} highlighted={highlighted} />
       </Section>
-      <LuckAdditions data={espn[String(scope)]} scope={scope} highlighted={highlighted} />
       <Section title="What if">
         <ScheduleSwap swap={swaps[swapYear]} highlighted={highlighted} latestOnly={scope === "all"} />
       </Section>

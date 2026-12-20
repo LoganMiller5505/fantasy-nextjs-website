@@ -6,10 +6,10 @@ import type { DraftTabData } from "../_lib/espn/additions"
 import type { Scope } from "../_lib/stats"
 import { DraftMovesSections } from "./additions/draft-moves"
 
-// How each roster was built: the draft, the moves since, then the best and worst of both
+// How each roster was built: the draft, the trades since, and the pickups
 export function DraftMovesView({ initialScope, scopes, data }: { initialScope: Scope; scopes: Scope[]; data: DraftTabData }) {
   const [scope, setScope] = useScope(initialScope)
-  const managers = data.moves[String(scope)].activity.map((r) => r.player)
+  const managers = data.scoped[String(scope)].sources.map((r) => r.manager)
   const [highlighted, setHighlighted] = useHighlight(managers)
 
   return (

@@ -2,7 +2,7 @@
 
 import type { Espn } from "@/lib/espn"
 import { mean, pts, type RosterBase } from "./base"
-import { groupBy, round, standings, sum, type Scope, type Side } from "../stats"
+import { groupBy, round, sum, type Scope } from "../stats"
 
 export type DraftPickRow = {
   year: number
@@ -146,24 +146,6 @@ export function draftGrades(espn: Espn, base: RosterBase, scope: Scope): DraftGr
       }
     })
     .sort((a, b) => b["Avg value"] - a["Avg value"])
-}
-
-// ESPN's draft-day projected finish against the real one (or the standings so far)
-export function preseasonVsFinish(espn: Espn, sides: Side[], year: number) {
-  const teams = espn.teams.filter((t) => t.year === year)
-  const table = standings(sides.filter((s) => s.year === year)).map((r) => r.manager)
-  const inProgress = teams.some((t) => t.final_rank == null)
-  return {
-    inProgress,
-    rows: teams
-      .filter((t) => t.draft_rank)
-      .map((t) => {
-        const finish = inProgress ? table.indexOf(t.manager) + 1 : t.final_rank!
-        return { manager: t.manager, projected: t.draft_rank!, finish, change: t.draft_rank! - finish }
-      })
-      .filter((r) => r.finish > 0)
-      .sort((a, b) => b.change - a.change || a.finish - b.finish),
-  }
 }
 
 export const HABITS = ["First QB", "First TE", "First D/ST", "First K", "RBs in R1–5", "WRs in R1–5", "Auto picks"] as const

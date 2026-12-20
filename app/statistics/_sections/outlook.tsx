@@ -14,8 +14,6 @@ import { DivisionOddsByWeek, PlayoffOddsByWeek, PlayoffRace } from "./playoff-ra
 import { ScenarioStandings } from "./scenario-standings"
 import { useScenario, type Scenario } from "./use-scenario"
 import { ScenarioBar, WhatIfPicker } from "./what-if-picker"
-import type { OutlookAdditionsData } from "../_lib/espn/additions"
-import { OutlookAdditions } from "./additions/outlook"
 
 const matchupOdds = (race: { rows: Race["rows"] }): Record<string, MatchupOdds> =>
   Object.fromEntries(race.rows.map((r) => [r.manager, { playoffs: r.playoffs, next: r.next }]))
@@ -41,11 +39,9 @@ function withScenario(race: Race, scenario: Scenario): Race {
 export function OutlookView({
   ahead,
   race,
-  espn,
 }: {
   ahead: NonNullable<ReturnType<typeof lookingAhead>>
   race: Race | null
-  espn: OutlookAdditionsData
 }) {
   const managers = ahead.schedule.map((s) => s.manager).sort()
   const [highlighted, setHighlighted] = useHighlight(managers)
@@ -155,7 +151,6 @@ export function OutlookView({
           <RoadAhead data={ahead} highlighted={highlighted} />
         </Section>
       </div>
-      <OutlookAdditions data={espn} highlighted={highlighted} />
     </div>
   )
 }

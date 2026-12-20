@@ -15,9 +15,6 @@ export const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0)
 
 // A player in a lineup call
 export type Choice = { name: string; points: number }
-// A starter who was never going to score: on bye, ruled out (ESPN projected him for zero) or with
-// no game. `replacement` is the best bench player who could have taken his slot.
-export type DeadStart = { name: string; slot: string; points: number; replacement: Choice | null; cost: number }
 
 // One manager's league week, from their ESPN roster
 export type TeamWeek = {
@@ -33,7 +30,6 @@ export type TeamWeek = {
   bench: number
   byGroup: Record<Group, number>
   blunder: { benched: Choice; started: Choice; gain: number } | null // the costliest single swap
-  dead: DeadStart[]
   top: (Choice & { position: string }) | null // the best starter
   dud: (Choice & { projected: number }) | null // the starter furthest below his projection
   side: Side | undefined // the league game, once the sheet has it
@@ -45,13 +41,11 @@ export type Origin = "Draft" | "Trade" | "Pickup"
 
 export type RosterBase = {
   weeks: TeamWeek[] // closed regular-season weeks
-  playoffWeeks: TeamWeek[] // closed playoff weeks, consolation games too
   starts: RosterSpot[] // starters in closed regular-season weeks
   allStarts: RosterSpot[] // starters in every closed week, playoffs too
   rostered: RosterSpot[] // everyone on a roster in every closed week, bench and IR too
   origin: (s: { year: number; manager: string; player_id: number }) => Origin
   week: (year: number, period: number) => string // an NFL week's league week, "W6"
-  weekNo: (year: number, period: number) => number
   name: (playerId: number) => string
   position: (playerId: number) => string
 }
@@ -94,17 +88,6 @@ function blunder(spots: RosterSpot[], name: (id: number) => string, position: (i
   return best
 }
 
-function deadStarts(spots: RosterSpot[], name: (id: number) => string, position: (id: number) => string): DeadStart[] {
-  const bench = spots.filter((s) => s.slot === "BE").sort((a, b) => pts(b) - pts(a))
-  return spots
-    .filter((s) => s.starter && (s.points == null || s.projected === 0))
-    .map((s) => {
-      const r = bench.find((b) => fits(s.slot, position(b.player_id)))
-      const replacement = r ? { name: name(r.player_id), points: pts(r) } : null
-      return { name: name(s.player_id), slot: s.slot, points: pts(s), replacement, cost: round(Math.max(0, (replacement?.points ?? 0) - pts(s)), 2) }
-    })
-}
-
 export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
   const name = (id: number) => espn.players[id]?.name ?? "Unknown"
   const position = (id: number) => espn.players[id]?.position ?? "?"
@@ -138,7 +121,6 @@ export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
       bench: 0,
       byGroup: Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Group, number>,
       blunder: null,
-      dead: [],
       top: null,
       dud: null,
       side: game,
@@ -154,7 +136,6 @@ export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
     for (const s of starters) if (s.slot in w.byGroup) w.byGroup[s.slot as Group] += pts(s)
     const swap = blunder(spots, name, position)
     if (swap && swap.gain > (w.blunder?.gain ?? 0)) w.blunder = swap
-    w.dead.push(...deadStarts(spots, name, position))
     for (const s of starters) {
       if (pts(s) > (w.top?.points ?? -Infinity)) w.top = { name: name(s.player_id), position: position(s.player_id), points: pts(s) }
       const miss = (s.projected ?? 0) - pts(s)
@@ -173,7 +154,6 @@ export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
   const weekOf = new Map(espn.periods.flatMap((p) => p.scoring_periods.map((sp) => [`${p.year}|${sp}`, p.week_no])))
   return {
     weeks: ordered.filter((w) => !w.playoff),
-    playoffWeeks: ordered.filter((w) => w.playoff),
     starts: allStarts.filter(regular),
     allStarts,
     rostered,
@@ -182,7 +162,6 @@ export function rosterBase(espn: Espn, sides: Side[]): RosterBase {
       return drafted.has(key) ? "Draft" : traded.has(key) ? "Trade" : "Pickup"
     },
     week: (year, period) => `W${weekOf.get(`${year}|${period}`) ?? period}`,
-    weekNo: (year, period) => weekOf.get(`${year}|${period}`) ?? period,
     name,
     position,
   }

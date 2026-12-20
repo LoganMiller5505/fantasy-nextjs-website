@@ -6,7 +6,7 @@ import type { ScoringAdditionsData } from "../../_lib/espn/additions"
 import type { Scope } from "../../_lib/stats"
 import { PositionScoring } from "../position-scoring"
 
-// Where each lineup's points come from: by slot and player, by kind of stat, the biggest weeks,
+// Where each lineup's points come from: by slot, by kind of stat, the biggest weeks,
 // QB stacks, and each manager's favourite NFL team
 export function ScoringAdditions({ data, scope, highlighted }: { data: ScoringAdditionsData; scope: Scope; highlighted: string | null }) {
   const { categories, games, stacks, fandom } = data
@@ -18,7 +18,7 @@ export function ScoringAdditions({ data, scope, highlighted }: { data: ScoringAd
 
   return (
     <Section title="Where the points come from">
-      <PositionScoring data={data} highlighted={highlighted} />
+      <PositionScoring positions={data.positions} highlighted={highlighted} />
       <Panel
         title="How points are scored"
         description="Starters' points per week from each kind of stat, and touchdowns' share of the total. Blue is above the league average, red below."

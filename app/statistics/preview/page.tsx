@@ -1,13 +1,9 @@
 import {
   draftTab,
   espnContext,
-  h2hAdditions,
   lineupsTab,
   luckAdditions,
   managerAdditions,
-  outlookAdditions,
-  playoffsAdditions,
-  rankingsAdditions,
   recordsAdditions,
   scoringAdditions,
   seasonAdditions,
@@ -25,15 +21,11 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
       initialScope={parseScope((await searchParams).season, ctx.scopes, ctx.stats.current)}
       scopes={ctx.scopes}
       season={seasonAdditions(ctx)}
-      outlook={outlookAdditions(ctx)}
-      rankings={rankingsAdditions(ctx)}
       luck={luckAdditions(ctx)}
       lineups={lineupsTab(ctx)}
-      h2h={h2hAdditions(ctx)}
       scoring={scoringAdditions(ctx)}
       draft={draftTab(ctx)}
       managers={managerAdditions(ctx)}
-      playoffs={playoffsAdditions(ctx)}
       records={recordsAdditions(ctx)}
     />
   )

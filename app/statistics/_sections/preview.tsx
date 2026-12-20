@@ -3,43 +3,25 @@
 import * as React from "react"
 import Link from "next/link"
 import { HighlightPicker, useHighlight } from "../_components/highlight"
-import { ScopeToggle, Toolbar, scopeLabel, useScope } from "../_components/scope"
-import { Panel, Picker, Section } from "../_components/ui"
+import { ScopeToggle, Toolbar, useScope } from "../_components/scope"
+import { Picker, Section } from "../_components/ui"
 import type {
   DraftTabData,
-  H2HAdditionsData,
   LineupsTabData,
   LuckAdditionsData,
   ManagerAdditionsData,
-  OutlookAdditionsData,
-  PlayoffsAdditionsData,
-  RankingsAdditionsData,
   RecordsAdditionsData,
   ScoringAdditionsData,
   SeasonAdditionsData,
 } from "../_lib/espn/additions"
 import type { Scope } from "../_lib/stats"
 import { DraftMovesSections } from "./additions/draft-moves"
-import { H2HAdditions } from "./additions/h2h"
 import { LineupsSections } from "./additions/lineups"
-import { LuckAdditions } from "./additions/luck"
+import { BiggestUpsets } from "./additions/luck"
 import { ManagerAdditions } from "./additions/manager"
-import { OutlookAdditions } from "./additions/outlook"
-import { PlayoffsAdditions } from "./additions/playoffs"
-import { RankingsAdditions } from "./additions/rankings"
 import { RecordsAdditions } from "./additions/records"
 import { ScoringAdditions } from "./additions/scoring"
 import { SeasonAdditions } from "./additions/season"
-
-// Ideas the data can't support
-const IMPOSSIBLE = [
-  ["Injury status at the time", "ESPN only reports a player's injury status now, not what it was in a past week."],
-  ["FAAB bidding", "The league uses traditional waivers, so there are no bids."],
-  ["Keepers", "The league has never kept players."],
-  ["ADP at draft time", "ESPN only reports average draft position as it is now."],
-  ["Live win probability", "That needs play-by-play data; ESPN's league data has scores, not plays."],
-  ["Seasons before 2024", "ESPN's data for the league starts in 2024."],
-] as const
 
 // One tab's additions, under the tab's name and a link to see them in place
 function Group({ id, tab, href, note, children }: { id: string; tab: string; href: string; note?: string; children: React.ReactNode }) {
@@ -62,29 +44,21 @@ export function PreviewView({
   initialScope,
   scopes,
   season,
-  outlook,
-  rankings,
   luck,
   lineups,
-  h2h,
   scoring,
   draft,
   managers,
-  playoffs,
   records,
 }: {
   initialScope: Scope
   scopes: Scope[]
   season: SeasonAdditionsData
-  outlook: OutlookAdditionsData
-  rankings: RankingsAdditionsData
   luck: Record<string, LuckAdditionsData>
   lineups: Record<string, LineupsTabData>
-  h2h: H2HAdditionsData
   scoring: Record<string, ScoringAdditionsData>
   draft: DraftTabData
   managers: Record<string, ManagerAdditionsData>
-  playoffs: PlayoffsAdditionsData
   records: RecordsAdditionsData
 }) {
   const [scope, setScope] = useScope(initialScope)
@@ -98,17 +72,12 @@ export function PreviewView({
   const unscoped = "This tab doesn't have a season choice, so this ignores the one above."
   const groups = [
     ["season", "Season"],
-    ["outlook", "Outlook"],
-    ["rankings", "Power rankings"],
     ["luck", "Luck"],
     ["lineups", "Lineups"],
-    ["head-to-head", "Head-to-head"],
     ["scoring", "Scoring"],
     ["draft", "Draft & moves"],
     ["managers", "Managers"],
-    ["playoffs", "Playoffs"],
     ["records", "Records"],
-    ["limits", "Not possible"],
   ] as const
 
   return (
@@ -136,21 +105,13 @@ export function PreviewView({
           <SeasonAdditions honours={season.honours[year] ?? []} highlighted={highlighted} />
         </Section>
       </Group>
-      <Group id="outlook" tab="Outlook" href="/statistics/outlook" note={`${unscoped} It covers the season under way.`}>
-        <OutlookAdditions data={outlook} highlighted={highlighted} />
-        {!outlook.thisWeek && !outlook.restOfSeason && !outlook.byes && <p className="text-muted-foreground text-sm">Every week of this season is done.</p>}
-      </Group>
-      <Group id="rankings" tab="Power rankings" href="/statistics/rankings" note={unscoped}>
-        <RankingsAdditions data={rankings} highlighted={highlighted} />
-      </Group>
-      <Group id="luck" tab="Luck" href={`/statistics/luck?season=${scope}`}>
-        <LuckAdditions data={luck[key]} scope={scope} highlighted={highlighted} />
+      <Group id="luck" tab="Luck" href={`/statistics/luck?season=${scope}`} note="At the end of the Luck section.">
+        <Section title="Luck">
+          <BiggestUpsets upsets={luck[key]} scope={scope} highlighted={highlighted} />
+        </Section>
       </Group>
       <Group id="lineups" tab="Lineups" href={`/statistics/lineups?season=${scope}`} note="The whole tab is new.">
         <LineupsSections data={lineups[key]} scope={scope} highlighted={highlighted} />
-      </Group>
-      <Group id="head-to-head" tab="Head-to-head" href="/statistics/head-to-head" note={`${unscoped} On the tab, the rivalry follows the one picked there.`}>
-        <H2HAdditions data={h2h} highlighted={highlighted} />
       </Group>
       <Group id="scoring" tab="Scoring" href={`/statistics/scoring?season=${scope}`}>
         <ScoringAdditions data={scoring[key]} scope={scope} highlighted={highlighted} />
@@ -165,26 +126,9 @@ export function PreviewView({
         </div>
         <ManagerAdditions manager={manager} data={managers[manager]} />
       </Group>
-      <Group id="playoffs" tab="Playoffs" href="/statistics/playoffs" note={unscoped}>
-        <PlayoffsAdditions data={playoffs} highlighted={highlighted} />
-      </Group>
       <Group id="records" tab="Records" href="/statistics/records" note={unscoped}>
         <RecordsAdditions data={records} highlighted={highlighted} />
       </Group>
-
-      <div id="limits" className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-6 border-t pt-6">
-        <Section title="Not possible" description={`Next steps ESPN's data can't support. The ${scopeLabel(scope)} choice doesn't apply.`}>
-          <Panel title="Not possible with ESPN's data" description="And why.">
-            <ul className="grid gap-2 text-sm">
-              {IMPOSSIBLE.map(([name, why]) => (
-                <li key={name}>
-                  <span className="font-medium">{name}</span>: {why}
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </Section>
-      </div>
     </div>
   )
 }

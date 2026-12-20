@@ -8,9 +8,9 @@ import { type DataTableFeatures } from "../../_components/data-table-features"
 import { emphasis } from "../../_components/highlight"
 import { scopeLabel, when } from "../../_components/scope"
 import { SortableHeader, numeric } from "../../_components/table-helpers"
-import { Chart, HeatTable, ManagerLink, Panel, SERIES, Section, SimpleTable, StatTile, TileGrid, diverging, fmt } from "../../_components/ui"
+import { Chart, ManagerLink, Panel, SERIES, Section, SimpleTable, StatTile, TileGrid, fmt } from "../../_components/ui"
 import type { LineupsTabData } from "../../_lib/espn/additions"
-import type { DeadStartRow, LineupRow, VsEspnRow } from "../../_lib/espn/lineups"
+import type { LineupRow, VsEspnRow } from "../../_lib/espn/lineups"
 import { sum, type Scope } from "../../_lib/stats"
 
 const percent = (x: number) => `${(100 * x).toFixed(1)}%`
@@ -52,32 +52,12 @@ const espnColumns = espnHelper.columns([
   ),
 ])
 
-const deadHelper = createColumnHelper<DataTableFeatures, DeadStartRow>()
-const deadColumns = deadHelper.columns([
-  deadHelper.accessor("player", {
-    header: ({ column }) => <SortableHeader column={column} title="Manager" />,
-    enableHiding: false,
-    filterFn: "excludes",
-    cell: ({ getValue }) => <ManagerLink manager={String(getValue())} />,
-  }),
-  ...(["Dead starts", "Cost"] as const).map((key) =>
-    deadHelper.accessor(key, {
-      header: ({ column }) => <SortableHeader column={column} title={key} />,
-      ...numeric,
-      ...(key === "Cost" && { cell: ({ getValue }) => fmt(Number(getValue()), 1) }),
-    })
-  ),
-])
-
 const config = { left: { label: "Left on the bench per week", theme: SERIES.blue } } satisfies ChartConfig
 
 // The lineup calls each week: how close each manager came to their best lineup, the worst single
-// calls, how the lineups set compare with what ESPN's projections would have set, and when in the
-// week the points come
+// calls, and how the lineups set compare with what ESPN's projections would have set
 export function LineupsSections({ data, scope, highlighted }: { data: LineupsTabData; scope: Scope; highlighted: string | null }) {
-  const { efficiency, blunders, dead, vsEspn, slots } = data
-  // Each column's full colour is its biggest gap from the league average
-  const slotLimits = slots.columns.map((_, i) => Math.max(...slots.rows.map((r) => Math.abs(r.values[i] - slots.average[i]))))
+  const { efficiency, blunders, vsEspn } = data
   const chart = [...efficiency].sort((a, b) => b["Left/wk"] - a["Left/wk"])
   const best = efficiency[0]
   const lineupLosses = sum(efficiency.map((r) => r["Lineup L"]))
@@ -132,8 +112,6 @@ export function LineupsSections({ data, scope, highlighted }: { data: LineupsTab
             phoneHidden={["Started", "Optimal", "Bench/wk"]}
           />
         </Panel>
-      </Section>
-      <Section title="Bench calls">
         <Panel
           title="Costliest bench calls"
           description="The biggest gaps between a benched player and a starter he could have replaced."
@@ -157,34 +135,6 @@ export function LineupsSections({ data, scope, highlighted }: { data: LineupsTab
             <p className="text-muted-foreground text-sm">No closed weeks yet.</p>
           )}
         </Panel>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Panel
-            title="Dead starts"
-            description="Starters who were never going to score: on bye, ruled out, or with no game."
-            method="A dead start is a starter ESPN projected for zero when lineups locked (a bye or a player ruled out), or one whose team had no game. Cost is what the best bench player who could have taken the slot scored instead."
-          >
-            <DataTable columns={deadColumns} data={dead.rows} initialSorting={[{ id: "Dead starts", desc: true }]} highlight={(r) => r.player === highlighted} />
-          </Panel>
-          <Panel title="The costliest ones" description="Dead starts by what the best bench option would have added.">
-            {dead.worst.length ? (
-              <SimpleTable
-                head={["Week", "Manager", "Started", "Bench option", "Cost", "Lost?"]}
-                align={["left", "left", "left", "left", "right", "left"]}
-                highlight={(i) => dead.worst[i].manager === highlighted}
-                rows={dead.worst.map((d) => [
-                  when(scope, d.year, d.short),
-                  d.manager,
-                  `${d.name} (${d.slot})`,
-                  d.replacement ? `${d.replacement.name} (${fmt(d.replacement.points, 1)})` : "—",
-                  fmt(d.cost, 1),
-                  d.lost ? "Yes" : "",
-                ])}
-              />
-            ) : (
-              <p className="text-muted-foreground text-sm">No dead starts in this span.</p>
-            )}
-          </Panel>
-        </div>
       </Section>
       <Section title="Against ESPN's lineup" description="Would following ESPN's projections have done better than the lineups managers set?">
         <Panel
@@ -193,28 +143,6 @@ export function LineupsSections({ data, scope, highlighted }: { data: LineupsTab
           method="ESPN's lineup fills each slot with the players projected to score most, by the same rules as the best lineup. Better and Worse count the weeks a manager's lineup outscored it, or fell short. Regular season only."
         >
           <DataTable columns={espnColumns} data={vsEspn} initialSorting={[{ id: "+/- per wk", desc: true }]} highlight={(r) => r.player === highlighted} />
-        </Panel>
-      </Section>
-      <Section title="When the points come">
-        <Panel
-          title="Points by kickoff slot"
-          description="The share of each manager's starter points from each kickoff slot. Blue is above the league average, red below."
-          method="Each starter's points go to the kickoff of his NFL game that week, in Eastern time: Sunday early is before 3pm (London games included), Sunday late before 7pm, Sunday night after. Other is Friday and Saturday games. Regular season only."
-        >
-          <HeatTable
-            corner="Manager"
-            columns={slots.columns}
-            highlight={(m) => m === highlighted}
-            rows={slots.rows.map((r) => ({
-              key: r.manager,
-              label: r.manager,
-              cells: r.values.map((v, i) => ({
-                text: `${fmt(v, 1)}%`,
-                ...diverging(v - slots.average[i], slotLimits[i]),
-                title: `${r.manager}: ${fmt(v, 1)}% of points from ${slots.columns[i]} games (league average ${fmt(slots.average[i], 1)}%)`,
-              })),
-            }))}
-          />
         </Panel>
       </Section>
     </>
