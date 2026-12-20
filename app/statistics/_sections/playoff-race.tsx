@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, XAxis, 
 import { Badge } from "@/components/ui/badge"
 import { ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import type { Race as PlayoffRace } from "../_lib/playoff-race"
+import { FORECAST_WIDEN, PRIOR_WEEKS } from "../_lib/score-model"
 import { ordinal } from "../_lib/stats"
 import { Chart, HeatTable, HighlightLines, Legend, PICK_HINT, Panel, SERIES, highlightLegend, oddsFmt as odds } from "../_components/ui"
 
@@ -49,7 +50,7 @@ export function PlayoffRace({
         <Panel
           title={baseline ? `Playoff odds, ${race.year}: what if` : `Playoff odds, ${race.year}`}
           description={`Chance of finishing in one of the ${race.spots} playoff spots, with ${race.weeksLeft} regular-season weeks left.${baseline ? " With the what-if's picked results in; the arrows show the change from the odds now." : ""}${onOpen ? " Tap a bar to see the paths there." : ""}`}
-          method={`The rest of the season is played out ${race.runs.toLocaleString("en-US")} times. Each manager's simulated scores blend their own scores this season with the league's: early on they lean on the league, and by week six it's half and half. Each run also allows for not knowing how good a team really is, and that allowance shrinks as weeks are played, so one big week can't make anyone a lock. ${seeding} A 0% or 100% only shows once it's certain: every way the remaining games could go is checked first.`}
+          method={`The rest of the season is played out ${race.runs.toLocaleString("en-US")} times. Each manager's simulated scores blend their own scores this season with the league's: early on they lean on the league, and after ${PRIOR_WEEKS} weeks it's half and half. Each run also allows for not knowing how good a team really is, and that allowance shrinks as weeks are played, so one big week can't make anyone a lock. Scores are drawn ${Math.round((FORECAST_WIDEN - 1) * 100)}% wider than the scores so far alone suggest: checked against every past week, that's what it takes for 80% of real scores to land in the range given 80% odds. ${seeding} A 0% or 100% only shows once it's certain: every way the remaining games could go is checked first.`}
         >
           <Chart config={config} className="aspect-auto w-full" style={{ height: race.rows.length * 30 + 40 }}>
             <BarChart data={bars} layout="vertical" barCategoryGap={4} margin={{ left: 8, right: baseline ? 68 : 40 }}>

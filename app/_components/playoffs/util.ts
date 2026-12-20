@@ -40,3 +40,14 @@ export function phaseTitle(home: PlayoffHome): { title: string; detail: string }
 
 // A slot's display name: the manager, or where they'll come from
 export const slotName = (s: Slot) => s.manager ?? s.feed ?? "TBD"
+
+// A home-page extra (live scores, the season story) that the page can do without: on any error it
+// logs the error's name only (a database error can carry connection details) and gives null
+export async function soft<T>(label: string, load: () => Promise<T>): Promise<T | null> {
+  try {
+    return await load()
+  } catch (e) {
+    console.error(`Home page: couldn't load ${label}:`, e instanceof Error ? e.name : "unknown error")
+    return null
+  }
+}

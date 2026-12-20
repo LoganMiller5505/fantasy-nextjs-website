@@ -1,6 +1,7 @@
 import { Toilet, Trophy } from "lucide-react"
 import { cn } from "cn"
 import type { FinalPlace, PlayoffHome } from "@/lib/playoffs"
+import type { SeasonStory } from "@/lib/playoffs/story"
 import { MatchupDetails } from "./matchup-details"
 import { SeasonEndDetails } from "./season-end"
 import { TeamChip } from "./team-chip"
@@ -8,7 +9,7 @@ import { ordinal, recordOf } from "./util"
 
 // Places 1-12 once the season is over: the playoff teams on one side, the loser's bracket on the other.
 // Clicking a team opens its season: regular season, playoff or loser's-bracket scoring, and its road there.
-export function FinalStandings({ home }: { home: PlayoffHome }) {
+export function FinalStandings({ home, story }: { home: PlayoffHome; story?: SeasonStory | null }) {
   if (!home.standings) return null
   const column = (title: string, places: FinalPlace[]) => (
     <div className="space-y-1">
@@ -23,7 +24,7 @@ export function FinalStandings({ home }: { home: PlayoffHome }) {
               details={
                 <>
                   <TeamChip manager={manager} size="md" sub={`${ordinal(place)} place, ${home.year}`} />
-                  <SeasonEndDetails end={home.ends[manager]} place={place} compact />
+                  <SeasonEndDetails end={home.ends[manager]} place={place} compact espn={story?.byTeam[manager]} />
                 </>
               }
             >

@@ -1,7 +1,10 @@
 import "server-only"
+import type { Game, League } from "@/lib/league"
 import { getStats } from "@/app/statistics/_lib/data"
 import { playedSides, seasonResults, type Side } from "@/app/statistics/_lib/stats"
 import { buildBracket } from "./bracket"
+import { getEspnMatchups } from "./espn"
+import { espnFinals, withEspnFinals } from "./espn-finals"
 import { playoffAppearances } from "./context"
 import { buildLadder } from "./ladder"
 import { leagueAsOf, phaseOf } from "./phase"
@@ -44,8 +47,10 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const year = opts.year ?? stats.current
   const live = year === stats.current && opts.asOf == null
   const asOf = live ? null : opts.asOf
-  const league = live ? stats.league : leagueAsOf(stats.league, year, asOf)
-  const sides = live ? stats.sides : playedSides(league)
+  // The live season also takes in playoff weeks ESPN has finished but the Sheet hasn't uploaded yet
+  const filled = live ? await liveFinals(stats.league, year) : []
+  const league = live ? withEspnFinals(stats.league, filled) : leagueAsOf(stats.league, year, asOf)
+  const sides = live && !filled.length ? stats.sides : playedSides(league)
 
   const season = sides.filter((s) => s.year === year)
   const division = new Map(league.teams.filter((t) => t.year === year).map((t) => [t.manager, t.division]))
@@ -64,4 +69,16 @@ export async function getPlayoffHome(opts: { year: number | null; asOf: number |
   const status = playoffStatus(seeds, bracket, ladder)
   const ends = seasonEnds({ year, seeds, bracket, ladder, playoffSides, playoffWeeks })
   return { year, live, asOf, phase, seeds, bracket, ladder, champions, appearances, standings, status, ends, sides }
+}
+
+// ESPN's finished playoff weeks for the live season. If ESPN can't be read, the Sheet's rows are all
+// there is, as before.
+async function liveFinals(league: League, year: number): Promise<Game[]> {
+  try {
+    return espnFinals(await getEspnMatchups(year), league, year)
+  } catch (e) {
+    // Just the error's name: a database error can carry connection details
+    console.error("Playoffs: couldn't read ESPN's playoff games, using the Sheet's only:", e instanceof Error ? e.name : "unknown error")
+    return []
+  }
 }

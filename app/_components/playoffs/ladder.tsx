@@ -1,16 +1,20 @@
 import { ArrowDown, ArrowUp, ShieldCheck, Toilet } from "lucide-react"
 import { cn } from "cn"
 import type { Ladder as LadderData, Matchup, Rung, Slot } from "@/lib/playoffs"
+import { winPct, type LiveGame, type LiveRound, type LiveTeam } from "@/lib/playoffs/live"
+import { LIVE_POPOVER, liveFor, liveTeam } from "./live-lineups"
 import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
 import { fmt } from "./util"
 
 const place = (position: number) => `${position + 6}th`
 
-function Move({ move }: { move: Rung["move"] }) {
+// A rung's arrow. `space` keeps an arrow's width when it didn't move, so a column's names line up; a
+// column where nobody has moved yet (the first week) leaves it out.
+function Move({ move, space }: { move: Rung["move"]; space: boolean }) {
   if (move === "up") return <ArrowUp className="size-3.5 text-green-600 dark:text-green-400" aria-label="Moved up" />
   if (move === "down") return <ArrowDown className="size-3.5 text-red-600 dark:text-red-400" aria-label="Moved down" />
-  return <span className="size-3.5" />
+  return space ? <span className="size-3.5 shrink-0" /> : null
 }
 
 function SafeBadge() {
@@ -21,14 +25,28 @@ function SafeBadge() {
   )
 }
 
-function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
+// One team's rung in a week's game, with its score once played, or so far while it's being played,
+// with its projection and ESPN's chance of it winning
+function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: LiveTeam; arrows: boolean }) {
   return (
     <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
       <span className="flex min-w-0 items-center gap-1">
-        <Move move={rung.move} />
+        <Move move={rung.move} space={arrows} />
         <TeamChip manager={rung.manager} seed={rung.seed} />
       </span>
-      {slot.points != null && <span className="tabular-nums text-xs">{fmt(slot.points)}</span>}
+      {slot.points != null ? (
+        <span className="tabular-nums text-xs">{fmt(slot.points)}</span>
+      ) : (
+        live && (
+          <span className="text-right text-xs tabular-nums">
+            <span className="block">{fmt(live.points)}</span>
+            <span className="block whitespace-nowrap text-muted-foreground">
+              proj {fmt(live.projected)}
+              {winPct(live) && ` · ${winPct(live)}`}
+            </span>
+          </span>
+        )
+      )}
     </div>
   )
 }
@@ -36,8 +54,19 @@ function Cell({ slot, rung }: { slot: Slot; rung: Rung }) {
 // The loser's bracket as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
 // last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
-// With `details`, a game opens them on click (the tale of the tape, as in the bracket).
-export function Ladder({ ladder, details, className }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode; className?: string }) {
+// With `details`, a game opens them on click (the tale of the tape, as in the bracket). `live` fills in
+// the week being played with ESPN's scores so far.
+export function Ladder({
+  ladder,
+  details,
+  live,
+  className,
+}: {
+  ladder: LadderData
+  details?: (game: Matchup, live?: LiveGame) => React.ReactNode
+  live?: LiveRound | null
+  className?: string
+}) {
   const weeks = ladder.weeks.filter((w) => w.status !== "later")
   const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
   const lastWeek = ladder.weeks.at(-1)
@@ -64,14 +93,17 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
         {weeks.map((w) => (
           <div key={w.week} className="grid grid-rows-3 gap-1.5">
             {w.games.map((g, i) => {
+              const lg = w.status === "next" ? liveFor(live, g) : undefined
               const card = (
                 <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  <Cell slot={g.a} rung={w.order[i * 2]} />
-                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} />
+                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} arrows={w.order.some((r) => r.move)} />
+                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} arrows={w.order.some((r) => r.move)} />
                 </div>
               )
               return details && g.a.manager && g.b.manager ? (
-                <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g)}>
+                <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g, lg)}
+                  contentClassName={lg ? LIVE_POPOVER : undefined}
+                >
                   {card}
                 </MatchupDetails>
               ) : (
@@ -83,7 +115,7 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
         <div className="grid grid-rows-6 text-sm">
           {ladder.standing.map((r) => (
             <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
-              <Move move={r.move} />
+              <Move move={r.move} space={ladder.standing.some((x) => x.move)} />
               <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
               {safe.has(r.manager) && <SafeBadge />}
             </div>
@@ -111,11 +143,19 @@ export function Ladder({ ladder, details, className }: { ladder: LadderData; det
 
 // The loser's bracket with its heading, as it sits under the bracket. Last place's card sits up top with
 // the champion's (season-end.tsx).
-export function LosersBracket({ ladder, details }: { ladder: LadderData; details?: (game: Matchup) => React.ReactNode }) {
+export function LosersBracket({
+  ladder,
+  details,
+  live,
+}: {
+  ladder: LadderData
+  details?: (game: Matchup, live?: LiveGame) => React.ReactNode
+  live?: LiveRound | null
+}) {
   return (
     <section className="space-y-3">
       <h2>{"Loser's Bracket"}</h2>
-      <Ladder ladder={ladder} details={details} />
+      <Ladder ladder={ladder} details={details} live={live} />
       {details && <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>}
     </section>
   )

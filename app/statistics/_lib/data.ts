@@ -2,7 +2,9 @@ import "server-only"
 import { createHash } from "node:crypto"
 import { unstable_cache } from "next/cache"
 import { cache } from "react"
+import { getEspn } from "@/lib/espn"
 import { getLeague, type League } from "@/lib/league"
+import { rosterBase } from "./espn/base"
 import { decodePicks, encodePicks, toForced } from "./picks"
 import { oddsAfterWeek, playedWeeks, playoffRace, type Race } from "./playoff-race"
 import { latestYear, playedSides, seasonResults, seasonsOf } from "./stats"
@@ -18,6 +20,13 @@ export const getStats = cache(async () => {
     seasons: seasonsOf(league), // newest first
     current: latestYear(league),
   }
+})
+
+// The ESPN feed, for the stats the league tables can't support (rosters, projections, the draft,
+// moves), with the per-week lineup work every page using it starts from
+export const getRosters = cache(async () => {
+  const [{ sides }, espn] = await Promise.all([getStats(), getEspn()])
+  return { espn, base: rosterBase(espn, sides) }
 })
 
 // The playoff-race simulations take seconds, so their results are kept until the scores they're

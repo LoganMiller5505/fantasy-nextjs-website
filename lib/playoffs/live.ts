@@ -1,0 +1,146 @@
+import { GROUPS } from "@/app/statistics/_lib/espn/base"
+import type { EspnMatchup } from "./espn-finals"
+import type { Bracket, Ladder, Matchup } from "./types"
+
+// The playoff round being played, from ESPN, for the home page to show before the week is over: each
+// team's points so far, where they're headed and who's still to play. ESPN's game totals stay at 0
+// until the week ends, so the points are the starters' own, added up.
+
+// One starter that week, with his NFL game's kickoff and whether its stats are official. Both are
+// null/false when his team has no game (a bye). `hasTeam` and `acquired` only matter for telling a
+// left-over row from a real starter (dropStale).
+export type LiveSpot = {
+  manager: string
+  name: string
+  slot: string
+  points: number | null
+  projected: number | null
+  kickoff: Date | null
+  official: boolean
+  hasTeam: boolean // ESPN gave him an NFL team that week
+  acquired: Date | null
+}
+export type LiveStatus = "done" | "playing" | "to play"
+export type LiveStarter = { name: string; slot: string; points: number | null; projected: number | null; status: LiveStatus }
+// win: ESPN's probability (0-1) that this team wins, null when ESPN has none
+export type LiveTeam = { manager: string; points: number; projected: number; left: number; win: number | null; starters: LiveStarter[] }
+export type LiveGame = { week: number; a: LiveTeam; b: LiveTeam }
+// Keyed by pairKey of the two managers
+export type LiveRound = Record<string, LiveGame>
+
+export const pairKey = (a: string, b: string) => [a, b].sort().join("|")
+
+// One game's win probabilities from ESPN's matchup feed, read apart from the games themselves
+export type WinProbability = { week_no: number; home: string; away: string; homeWin: number | null; awayWin: number | null }
+
+// `matchups` with ESPN's win probabilities attached, matched on week and the two managers (either
+// way round). A game with no match gets none.
+export function withWinProbabilities(matchups: EspnMatchup[], probs: WinProbability[]): EspnMatchup[] {
+  const byGame = new Map(probs.map((p) => [`${p.week_no}:${pairKey(p.home, p.away)}`, p]))
+  return matchups.map((m) => {
+    const p = m.home && m.away ? byGame.get(`${m.week_no}:${pairKey(m.home, m.away)}`) : undefined
+    if (!p) return { ...m, homeWin: null, awayWin: null }
+    const flipped = p.home !== m.home
+    return { ...m, homeWin: flipped ? p.awayWin : p.homeWin, awayWin: flipped ? p.homeWin : p.awayWin }
+  })
+}
+
+const round2 = (x: number) => Math.round(x * 100) / 100
+const slotOrder = (slot: string) => {
+  const i = (GROUPS as readonly string[]).indexOf(slot)
+  return i === -1 ? GROUPS.length : i
+}
+
+// How long after kickoff an NFL game is taken to be over. ESPN can take a day to make a game's stats
+// official, and a starter whose game has ended shouldn't count as still to play until then.
+export const GAME_HOURS = 3.5
+
+// A starter with no game that week (his team's bye) is done. One ESPN gave no NFL team at all has no
+// kickoff either, but that's ESPN missing data (whole weeks of it have come through that way), so he's
+// still to play.
+function status(s: LiveSpot, now: Date): LiveStatus {
+  if (s.official) return "done"
+  if (s.kickoff == null) return s.hasTeam ? "done" : "to play"
+  if (s.kickoff.getTime() + GAME_HOURS * 3600 * 1000 <= now.getTime()) return "done"
+  return s.kickoff <= now ? "playing" : "to play"
+}
+
+// What a starter adds to his team's projected total: his points once his game is over, the better of
+// his points and his projection while it's on, his projection before it starts
+function headedFor(s: LiveStarter): number {
+  if (s.status === "done") return s.points ?? 0
+  if (s.status === "playing") return Math.max(s.points ?? 0, s.projected ?? 0)
+  return s.projected ?? 0
+}
+
+function team(manager: string, win: number | null | undefined, spots: LiveSpot[], now: Date): LiveTeam {
+  const starters = spots
+    .filter((s) => s.manager === manager)
+    .map((s) => ({ name: s.name, slot: s.slot, points: s.points, projected: s.projected, status: status(s, now) }))
+    .sort((x, y) => slotOrder(x.slot) - slotOrder(y.slot))
+  return {
+    manager,
+    points: round2(starters.reduce((t, s) => t + (s.points ?? 0), 0)),
+    projected: round2(starters.reduce((t, s) => t + headedFor(s), 0)),
+    left: starters.filter((s) => s.status !== "done").length,
+    win: win ?? null,
+    starters,
+  }
+}
+
+// One team's chance of winning, by ESPN: "54%", null without its number
+export const winPct = (t: LiveTeam) => (t.win == null ? null : `${Math.round(t.win * 100)}%`)
+
+// ESPN's call on a live game: "Dillon 60% to win", "Toss-up" when it's even, null without its numbers
+export function winLine(game: LiveGame): string | null {
+  const { a, b } = game
+  if (a.win == null || b.win == null) return null
+  if (Math.round(a.win * 100) === Math.round(b.win * 100)) return "Toss-up"
+  const fav = a.win > b.win ? a : b
+  return `${fav.manager} ${winPct(fav)} to win`
+}
+
+// ESPN keeps a starter's row after he's dropped mid-week, so a slot can show more players than the
+// lineup holds. Where a team's slot is over its count (`slots`, from the league's roster rules), keep
+// the rows with an NFL team first, then the latest-added. Slots within their count are left alone:
+// some weeks ESPN gives no starter an NFL team at all.
+export function dropStale(spots: LiveSpot[], slots: Record<string, number>): LiveSpot[] {
+  const drop = new Set<LiveSpot>()
+  const groups = new Map<string, LiveSpot[]>()
+  for (const s of spots) groups.set(`${s.manager}|${s.slot}`, [...(groups.get(`${s.manager}|${s.slot}`) ?? []), s])
+  for (const group of groups.values()) {
+    const count = slots[group[0].slot]
+    if (count == null || group.length <= count) continue
+    const ranked = [...group].sort(
+      (x, y) => Number(y.hasTeam) - Number(x.hasTeam) || (y.acquired?.getTime() ?? 0) - (x.acquired?.getTime() ?? 0)
+    )
+    for (const s of ranked.slice(count)) drop.add(s)
+  }
+  return spots.filter((s) => !drop.has(s))
+}
+
+// The unfinished games among `matchups` (byes and games with an unmapped team left out), with the
+// week's starters
+export function liveRound(matchups: EspnMatchup[], spots: LiveSpot[], now: Date): LiveRound {
+  return Object.fromEntries(
+    matchups
+      .filter((m) => !m.final && m.home && m.away)
+      .map((m) => [pairKey(m.home!, m.away!), { week: m.week_no, a: team(m.home!, m.homeWin, spots, now), b: team(m.away!, m.awayWin, spots, now) }])
+  )
+}
+
+// The live games that are games the rules produced for their week, in the bracket or the loser's
+// bracket. Any other pairing is left out, so the page never shows a game the rules didn't make.
+export function matchLive(bracket: Bracket, ladder: Ladder, live: LiveRound): LiveRound {
+  const known = new Set(
+    [...bracket.rounds.map((r) => ({ week: r.week, games: r.games })), ...ladder.weeks]
+      .flatMap(({ week, games }) => games.map((g: Matchup) => (g.a.manager && g.b.manager ? `${week}:${pairKey(g.a.manager, g.b.manager)}` : null)))
+      .filter((k): k is string => k !== null)
+  )
+  const kept: LiveRound = {}
+  for (const [key, game] of Object.entries(live)) {
+    if (known.has(`${game.week}:${key}`)) kept[key] = game
+    else console.warn("Live game not in the bracket or the loser's bracket, left out:", key)
+  }
+  return kept
+}
