@@ -1,7 +1,9 @@
 import "server-only"
+import { getRosters } from "@/app/statistics/_lib/data"
 import { sql } from "@/lib/db"
 import type { EspnMatchup } from "./espn-finals"
 import { dropStale, liveRound, type LiveRound, type LiveSpot } from "./live"
+import { seasonStory, type SeasonStory } from "./story"
 
 // The ESPN reads behind the playoff home page: the season's playoff games (to fill weeks the Sheet
 // hasn't uploaded yet), the round being played, and the finished season's story.
@@ -63,4 +65,10 @@ export async function getLiveRound(year: number): Promise<LiveRound | null> {
     dropStale(spots as LiveSpot[], counts),
     new Date()
   )
+}
+
+// A finished season's story: awards and each team's season, from the same ESPN data as the stats tabs
+export async function getSeasonStory(year: number): Promise<SeasonStory> {
+  const { espn, base } = await getRosters()
+  return seasonStory(espn, base, year)
 }
