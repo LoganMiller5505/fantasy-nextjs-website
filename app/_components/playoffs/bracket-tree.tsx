@@ -1,7 +1,9 @@
 import { Trophy } from "lucide-react"
 import { cn } from "cn"
 import type { Matchup, PlayoffHome } from "@/lib/playoffs"
+import type { LiveGame, LiveRound } from "@/lib/playoffs/live"
 import { GameLine } from "./game-line"
+import { LIVE_POPOVER, liveFor } from "./live-lineups"
 import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
 
@@ -10,13 +12,16 @@ const ROUND_NAMES = ["Round 1", "Semifinals", "Final"]
 // The championship bracket as three columns, left to right. The league re-seeds after round 1, so
 // the semifinal pairings aren't fixed halves of a tree until round 1 is played. On phones the
 // rounds scroll sideways and snap. With `details`, a game whose two teams are known opens them on click.
+// `live` fills in the round being played with ESPN's scores so far.
 export function BracketTree({
   home,
   details,
+  live,
   className,
 }: {
   home: PlayoffHome
-  details?: (game: Matchup) => React.ReactNode
+  details?: (game: Matchup, live?: LiveGame) => React.ReactNode
+  live?: LiveRound | null
   className?: string
 }) {
   const { bracket } = home
@@ -38,15 +43,19 @@ export function BracketTree({
                   </div>
                 ))}
                 {r.games.map((g, j) => {
+                  const lg = current ? liveFor(live, g) : undefined
                   const line = (
                     <GameLine
                       game={g}
                       current={current}
+                      live={lg}
                       label={g.kind === "title" ? "Title game" : g.kind === "third" ? "3rd place" : undefined}
                     />
                   )
                   return details && g.a.manager && g.b.manager ? (
-                    <MatchupDetails key={j} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g)}>
+                    <MatchupDetails key={j} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g, lg)}
+                      contentClassName={lg ? LIVE_POPOVER : undefined}
+                    >
                       {line}
                     </MatchupDetails>
                   ) : (

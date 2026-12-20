@@ -32,7 +32,7 @@ export function PlayoffHomePage({
 
   const bracket = (
     <div className="space-y-2">
-      <BracketTree home={home} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+      <BracketTree home={home} live={live} details={(g, lg) => <TaleOfTheTape game={g} home={home} live={lg} />} />
       <p className="text-xs text-muted-foreground">Click a matchup for more info.</p>
     </div>
   )
@@ -59,7 +59,7 @@ export function PlayoffHomePage({
 
       <KnockedOut home={home} />
 
-      <LosersBracket ladder={home.ladder} details={(g) => <TaleOfTheTape game={g} home={home} />} />
+      <LosersBracket ladder={home.ladder} live={live} details={(g, lg) => <TaleOfTheTape game={g} home={home} live={lg} />} />
 
       {past.length > 0 && (
         <section className="space-y-3">

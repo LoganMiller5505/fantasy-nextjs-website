@@ -26,7 +26,7 @@ export type DraftPickRow = {
 // Steals and busts by full-season points, or by points in the drafting manager's lineup
 export type DraftMeasure = "season" | "lineup"
 
-const shortName = (name: string) => {
+export const shortName = (name: string) => {
   const [first, ...rest] = name.split(" ")
   return rest.length && !name.endsWith("D/ST") ? `${first[0]}. ${rest.join(" ")}` : name
 }
