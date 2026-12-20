@@ -9,6 +9,7 @@ import type { League } from "@/lib/league"
 import { reachable, seedMask } from "./certainty"
 import { classify, type Destiny, type OutFacts } from "./destiny"
 import { pathsTo, type Outcome } from "./paths"
+import { FORECAST_WIDEN, scoreModel } from "./score-model"
 import { latestYear, managersIn, ordinal, record, round, sum, type SeasonResult, type Side } from "./stats"
 import { provenStatus } from "./status"
 
@@ -18,9 +19,6 @@ const EXAMPLE_BUDGET = 300_000
 // Outright searches per calculation: most long shots late in a season can only happen with a tie,
 // and proving there's no outright way costs the whole budget each time
 const OUTRIGHT_TRIES = 8
-// Weeks of league-average scoring each manager starts with, before their own scores take over
-const PRIOR_WEEKS = 6
-
 // mulberry32: a small seeded PRNG, uniform on [0, 1)
 function random(seed: number) {
   return () => {
@@ -35,9 +33,6 @@ function random(seed: number) {
 function normal(rand: () => number) {
   return () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())
 }
-
-const mean = (xs: number[]) => sum(xs) / xs.length
-const sd = (xs: number[]) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)))
 
 // A game still to play, and a side of one already played: all the race needs of them
 export type Game = { manager: string; opponent: string; week_no: number }
@@ -106,29 +101,10 @@ function raceModel({ year, managers, division, spots }: RaceFormat, trials = RUN
     const wins = new Map(managers.map((m) => [m, played.filter((s) => s.manager === m && s.win).length]))
     const pf = new Map(managers.map((m) => [m, sum(played.filter((s) => s.manager === m).map((s) => s.pf))]))
 
-    // A handful of weeks says little about a manager, so their scores lean on the league's: their
-    // own count for n/(n + PRIOR_WEEKS) of the mix, half and half after six weeks. On top of that,
-    // each run draws how good every manager really is, with that doubt shrinking as weeks are
-    // played. Without it, one big opening week would read as a sure thing for the whole season.
-    const scores = (m: string) => played.filter((s) => s.manager === m && !s.double).map((s) => s.pf)
-    // Before a single game is in, everyone is the same unknown: any typical score will do, since
-    // only the spread between managers matters
-    const scored = played.filter((s) => !s.double).map((s) => s.pf)
-    const all = scored.length >= 2 ? scored : [80, 120]
-    const model = new Map(
-      managers.map((m) => {
-        const own = scores(m)
-        const weight = own.length / (own.length + PRIOR_WEEKS)
-        return [
-          m,
-          {
-            mean: own.length ? weight * mean(own) + (1 - weight) * mean(all) : mean(all),
-            sd: Math.sqrt((own.length ? weight * sd(own) ** 2 : 0) + (1 - weight) * sd(all) ** 2),
-            doubt: sd(all) / Math.sqrt(own.length + PRIOR_WEEKS),
-          },
-        ]
-      })
-    )
+    // Each manager's scores so far, leaning on the league's early on (score-model.ts). On top of
+    // that, each run draws how good every manager really is from their `doubt`, so a manager's
+    // games in one run all share that level.
+    const model = scoreModel(managers, played, { widen: FORECAST_WIDEN })
 
     const z = normal(random(year))
     const seedCounts = new Map(managers.map((m) => [m, new Array<number>(managers.length).fill(0)]))
