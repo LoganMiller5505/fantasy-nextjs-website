@@ -9,10 +9,12 @@ import { fmt } from "./util"
 
 const place = (position: number) => `${position + 6}th`
 
-function Move({ move }: { move: Rung["move"] }) {
+// A rung's arrow. `space` keeps an arrow's width when it didn't move, so a column's names line up; a
+// column where nobody has moved yet (the first week) leaves it out.
+function Move({ move, space }: { move: Rung["move"]; space: boolean }) {
   if (move === "up") return <ArrowUp className="size-3.5 text-green-600 dark:text-green-400" aria-label="Moved up" />
   if (move === "down") return <ArrowDown className="size-3.5 text-red-600 dark:text-red-400" aria-label="Moved down" />
-  return <span className="size-3.5" />
+  return space ? <span className="size-3.5 shrink-0" /> : null
 }
 
 function SafeBadge() {
@@ -25,11 +27,11 @@ function SafeBadge() {
 
 // One team's rung in a week's game, with its score once played, or so far while it's being played,
 // with its projection and ESPN's chance of it winning
-function Cell({ slot, rung, live }: { slot: Slot; rung: Rung; live?: LiveTeam }) {
+function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: LiveTeam; arrows: boolean }) {
   return (
     <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
       <span className="flex min-w-0 items-center gap-1">
-        <Move move={rung.move} />
+        <Move move={rung.move} space={arrows} />
         <TeamChip manager={rung.manager} seed={rung.seed} />
       </span>
       {slot.points != null ? (
@@ -94,8 +96,8 @@ export function Ladder({
               const lg = w.status === "next" ? liveFor(live, g) : undefined
               const card = (
                 <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} />
-                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} />
+                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} arrows={w.order.some((r) => r.move)} />
+                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} arrows={w.order.some((r) => r.move)} />
                 </div>
               )
               return details && g.a.manager && g.b.manager ? (
@@ -113,7 +115,7 @@ export function Ladder({
         <div className="grid grid-rows-6 text-sm">
           {ladder.standing.map((r) => (
             <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
-              <Move move={r.move} />
+              <Move move={r.move} space={ladder.standing.some((x) => x.move)} />
               <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
               {safe.has(r.manager) && <SafeBadge />}
             </div>
