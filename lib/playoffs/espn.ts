@@ -1,6 +1,7 @@
 import "server-only"
 import { sql } from "@/lib/db"
 import type { EspnMatchup } from "./espn-finals"
+import { dropStale, liveRound, type LiveRound, type LiveSpot } from "./live"
 
 // The ESPN reads behind the playoff home page: the season's playoff games (to fill weeks the Sheet
 // hasn't uploaded yet), the round being played, and the finished season's story.
@@ -25,5 +26,41 @@ export async function getEspnMatchups(year: number): Promise<EspnMatchup[]> {
     order by m.matchup_period_id, m.matchup_id`) as (EspnMatchup & { has_home: boolean; has_away: boolean })[]
   return rows.map(({ has_home, has_away, ...m }) =>
     (has_home && !m.home) || (has_away && !m.away) ? { ...m, home: null, away: null } : m
+  )
+}
+
+// The playoff week being played on ESPN, if one is: its unfinished games, each team's starters with
+// their NFL game's kickoff. Null once every playoff game of `year` is final (or none has started).
+export async function getLiveRound(year: number): Promise<LiveRound | null> {
+  const matchups = await getEspnMatchups(year)
+  const open = matchups.filter((m) => !m.final && m.away !== null)
+  if (!open.length) return null
+  const week = Math.min(...open.map((m) => m.week_no))
+  const [spots, slots] = await Promise.all([
+    sql`
+    select m.name as manager, p.full_name as name, l.abbrev as slot, r.points::float8 as points,
+           r.projected_points::float8 as projected, pg.starts_at as kickoff, coalesce(pg.stats_official, false) as official,
+           r.pro_team_id is not null as "hasTeam", r.acquired_at as acquired
+    from espn.roster_entry r
+    join espn.matchup_period mp on mp.season = r.season and r.scoring_period = any(mp.scoring_periods)
+    join espn.lineup_slot l on l.slot_id = r.lineup_slot_id and l.is_starter
+    join espn.team t on t.season = r.season and t.team_id = r.team_id
+    join espn.member_manager_map mm on mm.member_id = t.primary_owner
+    join league.manager m using (manager_id)
+    join espn.player p on p.player_id = r.player_id
+    left join espn.pro_game pg on pg.season = r.season and pg.scoring_period = r.scoring_period
+      and r.pro_team_id in (pg.home_pro_team_id, pg.away_pro_team_id)
+    where r.season = ${year} and mp.matchup_period_id = ${week}`,
+    sql`
+    select l.abbrev as slot, r.count::int as count
+    from espn.roster_slot_rule r
+    join espn.lineup_slot l using (slot_id)
+    where r.season = ${year} and l.is_starter`,
+  ])
+  const counts = Object.fromEntries((slots as { slot: string; count: number }[]).map((r) => [r.slot, r.count]))
+  return liveRound(
+    matchups.filter((m) => m.week_no === week),
+    dropStale(spots as LiveSpot[], counts),
+    new Date()
   )
 }

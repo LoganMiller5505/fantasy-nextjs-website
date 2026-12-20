@@ -1,0 +1,101 @@
+import { expect, test } from "vitest"
+import type { EspnMatchup } from "./espn-finals"
+import { dropStale, liveRound, pairKey, type LiveSpot } from "./live"
+
+const now = new Date("2026-12-27T20:00:00Z")
+const before = new Date("2026-12-27T18:00:00Z")
+const after = new Date("2026-12-28T01:20:00Z")
+
+const game = (over: Partial<EspnMatchup> = {}): EspnMatchup => ({
+  year: 2026, week_no: 16, home: "Logan", away: "Dillon", homePoints: 0, awayPoints: 0, final: false, ...over,
+})
+const spot = (over: Partial<LiveSpot>): LiveSpot => ({
+  manager: "Logan", name: "Player", slot: "RB", points: null, projected: null, kickoff: after, official: false, hasTeam: true, acquired: before, ...over,
+})
+
+test("pairKey is the same either way round", () => {
+  expect(pairKey("Logan", "Dillon")).toBe(pairKey("Dillon", "Logan"))
+})
+
+test("status: official is done, past kickoff is playing, future is to play, bye is done", () => {
+  const r = liveRound([game()], [
+    spot({ name: "A", slot: "QB", official: true, kickoff: before, points: 20 }),
+    spot({ name: "B", slot: "RB", kickoff: before, points: 5 }),
+    spot({ name: "C", slot: "WR", kickoff: after }),
+    spot({ name: "D", slot: "TE", kickoff: null }),
+  ], now)
+  expect(r[pairKey("Logan", "Dillon")].a.starters.map((s) => s.status)).toEqual(["done", "playing", "to play", "done"])
+})
+
+test("projected total = done points + max(points, projection) while playing + projection to play", () => {
+  const r = liveRound([game()], [
+    spot({ slot: "QB", official: true, kickoff: before, points: 24.1, projected: 21 }),
+    spot({ slot: "RB", kickoff: before, points: 10, projected: 14.2 }),
+    spot({ slot: "WR", kickoff: after, projected: 15 }),
+  ], now)
+  expect(r[pairKey("Logan", "Dillon")].a.projected).toBe(53.3)
+})
+
+test("a bye or a missing projection adds 0, never NaN", () => {
+  const r = liveRound([game()], [spot({ slot: "TE", kickoff: null }), spot({ slot: "K", kickoff: after, projected: null })], now)
+  const a = r[pairKey("Logan", "Dillon")].a
+  expect(a.projected).toBe(0)
+  expect(a.points).toBe(0)
+})
+
+test("points are the starters' points so far; left counts starters not done", () => {
+  const r = liveRound([game()], [
+    spot({ slot: "QB", official: true, kickoff: before, points: 24.1 }),
+    spot({ slot: "RB", kickoff: before, points: 10.3 }),
+    spot({ slot: "WR", kickoff: after }),
+    spot({ manager: "Dillon", slot: "QB", official: true, kickoff: before, points: 12 }),
+  ], now)
+  const g = r[pairKey("Logan", "Dillon")]
+  expect(g.week).toBe(16)
+  expect([g.a.manager, g.a.points, g.a.left]).toEqual(["Logan", 34.4, 2])
+  expect([g.b.manager, g.b.points, g.b.left]).toEqual(["Dillon", 12, 0])
+})
+
+test("starters follow the lineup's slot order", () => {
+  const r = liveRound([game()], [spot({ name: "K", slot: "K" }), spot({ name: "Q", slot: "QB" }), spot({ name: "F", slot: "FLEX" })], now)
+  expect(r[pairKey("Logan", "Dillon")].a.starters.map((s) => s.name)).toEqual(["Q", "F", "K"])
+})
+
+test("final matchups, byes and unmapped games are left out", () => {
+  const r = liveRound([game({ final: true }), game({ home: "Max", away: null }), game({ home: null, away: null })], [], now)
+  expect(r).toEqual({})
+})
+
+// ESPN leaves a row behind for a starter who has since been dropped, so a slot can hold more players
+// than the lineup has room for
+const slots = { QB: 1, RB: 2, "D/ST": 1 }
+
+test("dropStale keeps a slot within its count, keeping the row with an NFL team", () => {
+  const kept = dropStale(
+    [spot({ name: "Jets D/ST", slot: "D/ST" }), spot({ name: "Giants D/ST", slot: "D/ST", hasTeam: false, acquired: new Date("2026-11-04") })],
+    slots
+  )
+  expect(kept.map((s) => s.name)).toEqual(["Jets D/ST"])
+})
+
+test("dropStale leaves a slot that's within its count alone, even without NFL teams", () => {
+  const spots = [spot({ name: "A", hasTeam: false }), spot({ name: "B", hasTeam: false }), spot({ name: "Q", slot: "QB", hasTeam: false })]
+  expect(dropStale(spots, slots)).toEqual(spots)
+})
+
+test("dropStale breaks a tie on the latest-added player, per team", () => {
+  const kept = dropStale(
+    [
+      spot({ name: "Old", slot: "QB", acquired: new Date("2026-09-01") }),
+      spot({ name: "New", slot: "QB", acquired: new Date("2026-12-01") }),
+      spot({ manager: "Dillon", name: "Theirs", slot: "QB" }),
+    ],
+    slots
+  )
+  expect(kept.map((s) => s.name).sort()).toEqual(["New", "Theirs"])
+})
+
+test("dropStale leaves slots with no known count alone", () => {
+  const spots = [spot({ name: "A", slot: "OP" }), spot({ name: "B", slot: "OP" })]
+  expect(dropStale(spots, slots)).toEqual(spots)
+})
