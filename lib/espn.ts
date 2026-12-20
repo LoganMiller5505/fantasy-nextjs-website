@@ -1,5 +1,6 @@
 import 'server-only'
 import { sql } from '@/lib/db'
+import { settleTrades } from './espn-trades'
 
 // Rows of the espn schema (synced from ESPN by fantasy-espn-api), with each ESPN team resolved to
 // its league.manager name through espn.member_manager_map. Numerics are cast to float8 because the
@@ -125,7 +126,8 @@ export async function getEspn(): Promise<Espn> {
       join espn.member_manager_map tmm on tmm.member_id = tt.primary_owner
       join league.manager tm on tm.manager_id = tmm.manager_id
       -- Trades still in review are PENDING; is_pending turns false once ESPN stops listing them, and
-      -- the ones that went through then come back from the rosters (inferTrades)
+      -- the ones that went through then come back from the rosters (inferTrades). ESPN keeps some
+      -- that went through as PENDING, so the rosters decide (settleTrades).
       where tx.type = 'TRADE_ACCEPT' and ti.type = 'TRADE'
         and (tx.status = 'EXECUTED' or (tx.status = 'PENDING' and tx.is_pending))
       order by tx.processed_at, ti.item_no`,
@@ -182,11 +184,12 @@ export async function getEspn(): Promise<Espn> {
       group by 1, 2, 3, 4`,
   ])
 
-  const trades = new Map<string, Trade>()
+  const listed = new Map<string, Trade>()
   for (const { id, year, period, pending, player_id, from, to } of tradeItems) {
-    if (!trades.has(id)) trades.set(id, { id, year, period, pending, items: [] })
-    trades.get(id)!.items.push({ player_id, from, to })
+    if (!listed.has(id)) listed.set(id, { id, year, period, pending, items: [] })
+    listed.get(id)!.items.push({ player_id, from, to })
   }
+  const trades = settleTrades([...listed.values()], roster as RosterSpot[])
   const moves = new Map<string, Move>()
   for (const { id, year, period, manager, type, player_id } of moveItems) {
     if (!moves.has(id)) moves.set(id, { id, year, period, manager, added: 0, dropped: [] })
@@ -202,7 +205,7 @@ export async function getEspn(): Promise<Espn> {
     players: Object.fromEntries((players as Player[]).map((p) => [p.id, p])),
     picks: picks as DraftPick[],
     seasonPoints: seasonPoints as SeasonPoints[],
-    trades: [...trades.values(), ...inferTrades(roster as RosterSpot[], [...trades.values()], [...moves.values()])],
+    trades: [...trades, ...inferTrades(roster as RosterSpot[], trades, [...moves.values()])],
     moves: [...moves.values()],
     slots: slots as SlotRule[],
     waivers: waivers as WaiverClaim[],
