@@ -1,5 +1,6 @@
 import { GROUPS } from "@/app/statistics/_lib/espn/base"
 import type { EspnMatchup } from "./espn-finals"
+import type { Bracket, Ladder, Matchup } from "./types"
 
 // The playoff round being played, from ESPN, for the home page to show before the week is over: each
 // team's points so far, where they're headed and who's still to play. ESPN's game totals stay at 0
@@ -88,4 +89,20 @@ export function liveRound(matchups: EspnMatchup[], spots: LiveSpot[], now: Date)
       .filter((m) => !m.final && m.home && m.away)
       .map((m) => [pairKey(m.home!, m.away!), { week: m.week_no, a: team(m.home!, spots, now), b: team(m.away!, spots, now) }])
   )
+}
+
+// The live games that are games the rules produced for their week, in the bracket or the loser's
+// bracket. Any other pairing is left out, so the page never shows a game the rules didn't make.
+export function matchLive(bracket: Bracket, ladder: Ladder, live: LiveRound): LiveRound {
+  const known = new Set(
+    [...bracket.rounds.map((r) => ({ week: r.week, games: r.games })), ...ladder.weeks]
+      .flatMap(({ week, games }) => games.map((g: Matchup) => (g.a.manager && g.b.manager ? `${week}:${pairKey(g.a.manager, g.b.manager)}` : null)))
+      .filter((k): k is string => k !== null)
+  )
+  const kept: LiveRound = {}
+  for (const [key, game] of Object.entries(live)) {
+    if (known.has(`${game.week}:${key}`)) kept[key] = game
+    else console.warn("Live game not in the bracket or the loser's bracket, left out:", key)
+  }
+  return kept
 }

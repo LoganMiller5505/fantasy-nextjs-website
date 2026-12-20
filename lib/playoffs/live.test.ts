@@ -1,6 +1,9 @@
 import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
-import { dropStale, liveRound, pairKey, type LiveSpot } from "./live"
+import { buildBracket } from "./bracket"
+import { buildLadder } from "./ladder"
+import { dropStale, liveRound, matchLive, pairKey, type LiveSpot } from "./live"
+import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
 const before = new Date("2026-12-27T18:00:00Z")
@@ -98,4 +101,30 @@ test("dropStale breaks a tie on the latest-added player, per team", () => {
 test("dropStale leaves slots with no known count alone", () => {
   const spots = [spot({ name: "A", slot: "OP" }), spot({ name: "B", slot: "OP" })]
   expect(dropStale(spots, slots)).toEqual(spots)
+})
+
+// Matching the live round to the games the rules produced: 2025 after Round 1, with Week 16 in play
+const bracket16 = buildBracket(seeds2025, upTo(15), weeks2025)
+const ladder16 = buildLadder(seeds2025, upTo(15), weeks2025)
+const liveGame = (a: string, b: string, week = 16) => ({
+  week,
+  a: { manager: a, points: 0, projected: 0, left: 9, starters: [] },
+  b: { manager: b, points: 0, projected: 0, left: 9, starters: [] },
+})
+const roundOf = (...games: ReturnType<typeof liveGame>[]) => Object.fromEntries(games.map((g) => [pairKey(g.a.manager, g.b.manager), g]))
+
+test("matchLive keeps games the bracket and the ladder have that week, and drops any other pairing", () => {
+  const ladderGame = ladder16.weeks.find((w) => w.week === 16)!.games[0]
+  const live = roundOf(
+    liveGame("Whieldon", "Robert"),
+    liveGame(ladderGame.a.manager!, ladderGame.b.manager!),
+    liveGame("Andy", "Logan") // not a Week 16 pairing
+  )
+  expect(Object.keys(matchLive(bracket16, ladder16, live)).sort()).toEqual(
+    [pairKey("Whieldon", "Robert"), pairKey(ladderGame.a.manager!, ladderGame.b.manager!)].sort()
+  )
+})
+
+test("matchLive drops a real pairing from a different week", () => {
+  expect(matchLive(bracket16, ladder16, roundOf(liveGame("Whieldon", "Robert", 17)))).toEqual({})
 })

@@ -1,4 +1,5 @@
 import type { PlayoffHome } from "@/lib/playoffs"
+import type { LiveRound } from "@/lib/playoffs/live"
 import { BracketTree } from "./bracket-tree"
 import { FinalStandings } from "./final-standings"
 import { Rankings } from "./home-sections"
@@ -13,7 +14,17 @@ import { TeamChip } from "./team-chip"
 // tape, who's been knocked out, the loser's bracket (its games open the same way) and the past champions.
 // Then the power rankings, each card tagged with where its team stands. Power rankings show for the
 // live season only unless `rankings` says otherwise (a replayed season would get this season's).
-export function PlayoffHomePage({ home, rankings = home.live }: { home: PlayoffHome; rankings?: boolean }) {
+// `live` is the round being played, from ESPN (null when there isn't one, or ESPN can't be read).
+export function PlayoffHomePage({
+  home,
+  rankings = home.live,
+  live = null,
+}: {
+  home: PlayoffHome
+  rankings?: boolean
+  live?: LiveRound | null
+  story?: null
+}) {
   const champion = home.bracket.champion
   const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
     ([a], [b]) => Number(b) - Number(a)

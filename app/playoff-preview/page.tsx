@@ -1,9 +1,11 @@
 import Link from "next/link"
 import { cn } from "cn"
 import { getPlayoffHome, playoffSeasons } from "@/lib/playoffs"
+import { getLiveRound } from "@/lib/playoffs/espn"
+import { matchLive } from "@/lib/playoffs/live"
 import { parsePreviewParams } from "@/lib/playoffs/phase"
 import { PlayoffHomePage } from "@/app/_components/playoffs/playoff-home"
-import { phaseTitle } from "@/app/_components/playoffs/util"
+import { phaseTitle, soft } from "@/app/_components/playoffs/util"
 
 // The home page's playoff view, live or replayed on 2025 week by week, so it can be checked before the
 // playoffs reach the home page. Not linked from the site.
@@ -18,6 +20,8 @@ const PHASES = [
 export default async function PlayoffPreview(props: PageProps<"/playoff-preview">) {
   const { year, asOf } = parsePreviewParams(await props.searchParams, await playoffSeasons())
   const home = await getPlayoffHome({ year, asOf })
+  // Live scores only for the live season: a replay is a finished week
+  const live = home.live ? await soft("live scores", () => getLiveRound(home.year)) : null
   const query = home.live ? "" : `?year=${home.year}${home.asOf != null ? `&asOf=${home.asOf}` : ""}`
   const pill = (active: boolean) =>
     cn("whitespace-nowrap rounded-md px-2 py-1 text-xs", active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted")
@@ -42,7 +46,7 @@ export default async function PlayoffPreview(props: PageProps<"/playoff-preview"
           <p className="text-muted-foreground">{phaseTitle(home).detail}. Until then the home page stays as it is. Pick a 2025 view above to see the playoff page.</p>
         </div>
       ) : (
-        <PlayoffHomePage home={home} rankings />
+        <PlayoffHomePage home={home} rankings live={live && matchLive(home.bracket, home.ladder, live)} />
       )}
     </>
   )
