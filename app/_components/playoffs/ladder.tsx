@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ShieldCheck, Toilet } from "lucide-react"
 import { cn } from "cn"
 import type { Ladder as LadderData, Matchup, Rung, Slot } from "@/lib/playoffs"
-import type { LiveGame, LiveRound, LiveTeam } from "@/lib/playoffs/live"
+import { winPct, type LiveGame, type LiveRound, type LiveTeam } from "@/lib/playoffs/live"
 import { LIVE_POPOVER, liveFor, liveTeam } from "./live-lineups"
 import { MatchupDetails } from "./matchup-details"
 import { TeamChip } from "./team-chip"
@@ -23,7 +23,8 @@ function SafeBadge() {
   )
 }
 
-// One team's rung in a week's game, with its score once played, or so far while it's being played
+// One team's rung in a week's game, with its score once played, or so far while it's being played,
+// with its projection and ESPN's chance of it winning
 function Cell({ slot, rung, live }: { slot: Slot; rung: Rung; live?: LiveTeam }) {
   return (
     <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
@@ -37,7 +38,10 @@ function Cell({ slot, rung, live }: { slot: Slot; rung: Rung; live?: LiveTeam })
         live && (
           <span className="text-right text-xs tabular-nums">
             <span className="block">{fmt(live.points)}</span>
-            <span className="block whitespace-nowrap text-muted-foreground">proj {fmt(live.projected)}</span>
+            <span className="block whitespace-nowrap text-muted-foreground">
+              proj {fmt(live.projected)}
+              {winPct(live) && ` · ${winPct(live)}`}
+            </span>
           </span>
         )
       )}

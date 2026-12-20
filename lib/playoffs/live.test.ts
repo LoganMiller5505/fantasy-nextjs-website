@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { dropStale, liveRound, matchLive, pairKey, winLine, type LiveSpot } from "./live"
+import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, type LiveSpot } from "./live"
 import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
@@ -145,4 +145,10 @@ test("winLine names the favourite and their chance, rounded to a whole percent",
 test("winLine calls an even game a toss-up, and gives nothing without ESPN's numbers", () => {
   expect(winLine(liveRound([game({ homeWin: 0.5, awayWin: 0.5 })], [], now)[pairKey("Logan", "Dillon")])).toBe("Toss-up")
   expect(winLine(liveRound([game()], [], now)[pairKey("Logan", "Dillon")])).toBeNull()
+})
+
+test("winPct gives one team's chance as a whole percent, or null without ESPN's numbers", () => {
+  const g = liveRound([game({ homeWin: 0.537, awayWin: 0.463 })], [], now)[pairKey("Logan", "Dillon")]
+  expect([winPct(g.a), winPct(g.b)]).toEqual(["54%", "46%"])
+  expect(winPct(liveRound([game()], [], now)[pairKey("Logan", "Dillon")].a)).toBeNull()
 })

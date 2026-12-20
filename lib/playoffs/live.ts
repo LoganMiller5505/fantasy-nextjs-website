@@ -64,13 +64,16 @@ function team(manager: string, win: number | null | undefined, spots: LiveSpot[]
   }
 }
 
+// One team's chance of winning, by ESPN: "54%", null without its number
+export const winPct = (t: LiveTeam) => (t.win == null ? null : `${Math.round(t.win * 100)}%`)
+
 // ESPN's call on a live game: "Dillon 60% to win", "Toss-up" when it's even, null without its numbers
 export function winLine(game: LiveGame): string | null {
   const { a, b } = game
   if (a.win == null || b.win == null) return null
   if (Math.round(a.win * 100) === Math.round(b.win * 100)) return "Toss-up"
   const fav = a.win > b.win ? a : b
-  return `${fav.manager} ${Math.round(fav.win! * 100)}% to win`
+  return `${fav.manager} ${winPct(fav)} to win`
 }
 
 // ESPN keeps a starter's row after he's dropped mid-week, so a slot can show more players than the
