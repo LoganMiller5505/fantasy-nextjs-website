@@ -1,6 +1,8 @@
 import { Toilet, Trophy } from "lucide-react"
 import { cn } from "cn"
 import type { SeasonEnd } from "@/lib/playoffs"
+import type { TeamStory } from "@/lib/playoffs/story"
+import { shortName } from "@/app/statistics/_lib/espn/draft"
 import { TeamChip } from "./team-chip"
 import { fmt, ordinal } from "./util"
 
@@ -29,10 +31,36 @@ function StatGroup({ title, children }: { title: string; children: React.ReactNo
   )
 }
 
+// The team's season on ESPN: its best player, best and worst draft picks, best trade and how well it set
+// its lineups. Lines ESPN has nothing for are left out, and the whole group when it has nothing at all.
+function OnEspn({ story }: { story: TeamStory }) {
+  const items: [string, React.ReactNode][] = []
+  if (story.mvp) items.push(["MVP", <>{shortName(story.mvp.name)} <span className="font-normal text-muted-foreground">{fmt(story.mvp.points)}</span></>])
+  if (story.bestPick) items.push(["Best pick", `R${story.bestPick.round} ${story.bestPick.short}`])
+  if (story.worstPick) items.push(["Worst pick", `R${story.worstPick.round} ${story.worstPick.short}`])
+  if (story.bestTrade) items.push(["Best trade", `+${story.bestTrade.margin} pts`])
+  if (story.efficiency != null) items.push(["Lineups", `${(story.efficiency * 100).toFixed(1)}%`])
+  if (story.leftPerWeek != null) items.push(["Left on bench", `${story.leftPerWeek}/wk`])
+  if (!items.length) return null
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-xs font-semibold text-muted-foreground">On ESPN</h3>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+        {items.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="truncate text-sm font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
 // A team's season in numbers: the regular season that got them there, how they scored in the playoffs
-// or the loser's bracket, and every game along the way. `place` (1-12) names the road; `compact` keeps it
-// to one column, for a popover.
-export function SeasonEndDetails({ end, place, compact }: { end: SeasonEnd; place: number; compact?: boolean }) {
+// or the loser's bracket, every game along the way and, with `espn`, its season on ESPN. `place` (1-12)
+// names the road; `compact` keeps it to one column, for a popover.
+export function SeasonEndDetails({ end, place, compact, espn }: { end: SeasonEnd; place: number; compact?: boolean; espn?: TeamStory }) {
   const road = place === 1 ? "Road to the title" : place === 12 ? "Road to last place" : `Road to ${ordinal(place)} place`
   return (
     <div className={cn("grid gap-6", !compact && "lg:grid-cols-[auto_1fr]")}>
@@ -47,6 +75,7 @@ export function SeasonEndDetails({ end, place, compact }: { end: SeasonEnd; plac
           <Stat value={fmt(end.points)} label="Points" />
           <Stat value={end.ppg.toFixed(1)} label="PPG" />
         </StatGroup>
+        {espn && <OnEspn story={espn} />}
       </div>
 
       <div className="space-y-1.5">
@@ -79,7 +108,7 @@ export function SeasonEndDetails({ end, place, compact }: { end: SeasonEnd; plac
 }
 
 // The season's two bookends, up top once it's over: the champion's card and last place's
-export function SeasonEndCard({ end, kind, year }: { end: SeasonEnd; kind: keyof typeof TONE; year: number }) {
+export function SeasonEndCard({ end, kind, year, espn }: { end: SeasonEnd; kind: keyof typeof TONE; year: number; espn?: TeamStory }) {
   const tone = TONE[kind]
   return (
     <div className={cn("space-y-5 rounded-xl border p-4 sm:p-5", tone.border)}>
@@ -87,7 +116,7 @@ export function SeasonEndCard({ end, kind, year }: { end: SeasonEnd; kind: keyof
         <tone.Icon className={cn("size-8 shrink-0", tone.icon)} aria-hidden />
         <TeamChip manager={end.manager} size="lg" sub={`${year} ${tone.title}`} />
       </div>
-      <SeasonEndDetails end={end} place={kind === "champion" ? 1 : 12} />
+      <SeasonEndDetails end={end} place={kind === "champion" ? 1 : 12} espn={espn} />
     </div>
   )
 }

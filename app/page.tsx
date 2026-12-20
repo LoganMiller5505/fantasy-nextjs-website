@@ -1,5 +1,5 @@
 import { getPlayoffHome, type PlayoffHome } from "@/lib/playoffs"
-import { getLiveRound } from "@/lib/playoffs/espn"
+import { getLiveRound, getSeasonStory } from "@/lib/playoffs/espn"
 import { matchLive } from "@/lib/playoffs/live"
 import { PlayoffHomePage } from "./_components/playoffs/playoff-home"
 import { Rankings, SectionCards, Welcome } from "./_components/playoffs/home-sections"
@@ -12,8 +12,11 @@ export const revalidate = 300
 export default async function Page() {
   const home = await playoffs()
   if (home && home.phase.kind !== "regular") {
-    const live = await soft("live scores", () => getLiveRound(home.year))
-    return <PlayoffHomePage home={home} live={live && matchLive(home.bracket, home.ladder, live)} />
+    const [live, story] = await Promise.all([
+      soft("live scores", () => getLiveRound(home.year)),
+      home.standings ? soft("season story", () => getSeasonStory(home.year)) : null,
+    ])
+    return <PlayoffHomePage home={home} live={live && matchLive(home.bracket, home.ladder, live)} story={story} />
   }
   return (
     <div className="space-y-10">
