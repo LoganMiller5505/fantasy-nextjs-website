@@ -3,18 +3,15 @@
 import { createContext, startTransition, useActionState, useContext, useState } from "react"
 import Image from "next/image"
 import { Pencil } from "lucide-react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import type { Tweet } from "@/lib/andy-schefter"
+import { TEXT_GUIDE, type Tweet } from "@/lib/andy-schefter"
 import { updateTweet, type PostState } from "./actions"
 import { TweetFields } from "./tweet-fields"
 import { AddImagesButton, ImageThumbs, appendImages, useImagePicker } from "./image-picker"
 import { AddPollButton, PollEditor, pollReady } from "./poll-editor"
 import { pollDraft, type PollDraft } from "@/lib/polls"
-
-const MAX_TEXT = 1000
 
 const EditContext = createContext<(() => void) | null>(null)
 
@@ -63,8 +60,7 @@ function EditForm({ tweet, avatar, onDone }: { tweet: Tweet; avatar: string; onD
     startTransition(() => save(formData))
   }
 
-  const tooLong = text.length > MAX_TEXT
-  const canSave = !pending && !images.processing && !tooLong && pollReady(poll) && (text.trim().length > 0 || images.picked.length > 0)
+  const canSave = !pending && !images.processing && pollReady(poll) && (text.trim().length > 0 || images.picked.length > 0)
   const error = state.error ?? images.error
 
   return (
@@ -104,8 +100,8 @@ function EditForm({ tweet, avatar, onDone }: { tweet: Tweet; avatar: string; onD
               disabled={pending || poll != null || images.picked.length > 0}
               title={images.picked.length > 0 ? "A tweet can have images or a poll, not both" : undefined}
             />
-            <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-              {text.length}/{MAX_TEXT}
+            <span className="mr-auto text-sm tabular-nums text-muted-foreground">
+              {text.length}/{TEXT_GUIDE}
             </span>
             <Button type="button" variant="ghost" onClick={onDone} disabled={pending} className="rounded-full">
               Cancel

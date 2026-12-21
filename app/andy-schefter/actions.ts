@@ -12,9 +12,11 @@ import { finishPoll } from "@/lib/polls"
 import { fillEngagement, todayCentral, type Counts } from "@/lib/tweets"
 
 const PAGE = "/andy-schefter"
-const MAX_TEXT = 1000
+const MAX_ALT = 1000
+// A safety net far above anything typed; the forms only count to TEXT_GUIDE (1000) as a guide
+const MAX_TEXT = 25000
+const TOO_LONG = { error: `Keep it under ${MAX_TEXT.toLocaleString("en-US")} characters.` }
 const MAX_IMAGES = 4
-const MAX_REPLY = 280
 // Andy's follow-ups are content.tweet_reply rows with this persona
 const ANDY_KEY = "andy"
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -48,7 +50,7 @@ export async function postTweet(_prev: PostState, formData: FormData): Promise<P
   const { text, date, counts } = fields
 
   const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
-  const alts = formData.getAll("alt").map((a) => String(a).trim().slice(0, MAX_TEXT))
+  const alts = formData.getAll("alt").map((a) => String(a).trim().slice(0, MAX_ALT))
   if (files.length > MAX_IMAGES) return { error: `Up to ${MAX_IMAGES} images.` }
   if (!text && files.length === 0) return { error: "Write something or add an image." }
   if (files.some((f) => f.size > MAX_UPLOAD_BYTES)) return { error: "Each image must be under 3 MB." }
@@ -128,7 +130,7 @@ export async function updateTweet(_prev: PostState, formData: FormData): Promise
 // The images an edit leaves on a tweet: those it keeps (its own, in their stored order) and new ones
 async function readMedia(id: string, formData: FormData) {
   const media = formData.getAll("media").map(String)
-  const alts = formData.getAll("alt").map((a) => String(a).trim().slice(0, MAX_TEXT))
+  const alts = formData.getAll("alt").map((a) => String(a).trim().slice(0, MAX_ALT))
   const files = formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
   if (media.length > MAX_IMAGES) return { error: `Up to ${MAX_IMAGES} images.` }
   const ids = media.filter((m) => m !== "new")
@@ -180,7 +182,7 @@ export async function updateReply(id: string, text: string): Promise<PostState> 
   if (typeof id !== "string" || !UUID.test(id)) return { error: "That reply doesn't exist." }
   text = String(text ?? "").trim()
   if (!text) return { error: "Write something." }
-  if (text.length > MAX_REPLY) return { error: `Keep it to ${MAX_REPLY} characters.` }
+  if (text.length > MAX_TEXT) return TOO_LONG
   const rows = await sql`update content.tweet_reply set text = ${text} where reply_id = ${id} returning reply_id`
   if (rows.length === 0) return { error: "That reply doesn't exist." }
   revalidatePath(PAGE)
@@ -194,7 +196,7 @@ export async function addFollowUp(tweetId: string, text: string): Promise<PostSt
   if (typeof tweetId !== "string" || !UUID.test(tweetId)) return { error: "That tweet doesn't exist." }
   text = String(text ?? "").trim()
   if (!text) return { error: "Write something." }
-  if (text.length > MAX_REPLY) return { error: `Keep it to ${MAX_REPLY} characters.` }
+  if (text.length > MAX_TEXT) return TOO_LONG
 
   // After his other follow-ups; likes a small share of the tweet's
   const [row] = await sql`
@@ -222,7 +224,7 @@ export async function deleteReply(id: string) {
 // match the others (fillEngagement).
 function readFields(formData: FormData) {
   const text = String(formData.get("text") ?? "").trim()
-  if (text.length > MAX_TEXT) return { error: `Keep it to ${MAX_TEXT} characters.` }
+  if (text.length > MAX_TEXT) return TOO_LONG
 
   const date = String(formData.get("date") ?? "").trim() || todayCentral()
   if (!isValidDate(date)) return { error: "That date isn't valid." }

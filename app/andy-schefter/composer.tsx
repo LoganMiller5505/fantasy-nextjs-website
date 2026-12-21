@@ -3,7 +3,6 @@
 import { useActionState, useRef, useState, startTransition } from "react"
 import Image from "next/image"
 import { ChevronDown } from "lucide-react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Spinner } from "@/components/ui/spinner"
@@ -13,8 +12,7 @@ import { TweetFields } from "./tweet-fields"
 import { AddImagesButton, ImageThumbs, appendImages, useImagePicker } from "./image-picker"
 import { AddPollButton, PollEditor, pollReady } from "./poll-editor"
 import type { PollDraft } from "@/lib/polls"
-
-const MAX_TEXT = 1000
+import { TEXT_GUIDE } from "@/lib/andy-schefter"
 
 // Posts a tweet as Andy, with images or a poll
 export function Composer({ avatar }: { avatar: string }) {
@@ -44,8 +42,7 @@ export function Composer({ avatar }: { avatar: string }) {
     startTransition(() => post(formData))
   }
 
-  const tooLong = text.length > MAX_TEXT
-  const canPost = !pending && !processing && !tooLong && pollReady(poll) && (text.trim().length > 0 || picked.length > 0)
+  const canPost = !pending && !processing && pollReady(poll) && (text.trim().length > 0 || picked.length > 0)
   const error = state.error ?? images.error
 
   return (
@@ -85,8 +82,8 @@ export function Composer({ avatar }: { avatar: string }) {
             <AddImagesButton picker={images} disabled={poll != null} />
             <AddPollButton onAdd={setPoll} disabled={poll != null || picked.length > 0} title={picked.length > 0 ? "A tweet can have images or a poll, not both" : undefined} />
 
-            <span className={cn("ml-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-              {text.length}/{MAX_TEXT}
+            <span className="ml-auto text-sm tabular-nums text-muted-foreground">
+              {text.length}/{TEXT_GUIDE}
             </span>
             <Button type="submit" disabled={!canPost} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
               {pending && <Spinner />}

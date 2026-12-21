@@ -3,18 +3,16 @@
 import { createContext, useContext, useState, useTransition } from "react"
 import Image from "next/image"
 import { MessageSquarePlus, Pencil, Trash2 } from "lucide-react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import type { FollowUp } from "@/lib/andy-schefter"
+import { TEXT_GUIDE, type FollowUp } from "@/lib/andy-schefter"
 import { addFollowUp, deleteReply, updateReply } from "./actions"
 
-const MAX_REPLY = 280
-
-// For posters: Andy adds a follow-up under his own tweet, in the poster's words
-export function FollowUpButton({ tweetId }: { tweetId: string }) {
+// For posters: Andy adds a follow-up under his own tweet, in the poster's words. Laid out like the
+// Composer, text only.
+export function FollowUpButton({ tweetId, avatar }: { tweetId: string; avatar: string }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
   const [error, setError] = useState<string>()
@@ -37,8 +35,7 @@ export function FollowUpButton({ tweetId }: { tweetId: string }) {
     })
   }
 
-  const tooLong = text.length > MAX_REPLY
-  const canPost = !pending && !tooLong && text.trim().length > 0
+  const canPost = !pending && text.trim().length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,29 +50,35 @@ export function FollowUpButton({ tweetId }: { tweetId: string }) {
         <DialogHeader>
           <DialogTitle>Add a follow-up</DialogTitle>
           <DialogDescription>
-            A short addition or more context from Andy, posted under his tweet like a self-reply.
+            An addition or more context from Andy, posted under his tweet like a self-reply.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={post} className="flex flex-col gap-3">
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="Follow-up text"
-            placeholder="Add more context…"
-            autoFocus
-            disabled={pending}
-            className="min-h-20 text-[15px]!"
-          />
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter className="items-center">
-            <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-              {text.length}/{MAX_REPLY}
-            </span>
-            <Button type="submit" disabled={!canPost} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
-              {pending && <Spinner />}
-              Post
-            </Button>
-          </DialogFooter>
+        <form onSubmit={post} className="flex gap-3">
+          <Image src={avatar} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full object-cover" />
+
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label="Follow-up text"
+              placeholder="Add more context…"
+              autoFocus
+              disabled={pending}
+              className="max-h-[60vh] min-h-20 resize-none overflow-y-auto border-0 bg-transparent! px-0 text-xl! shadow-none focus-visible:ring-0"
+            />
+
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+            <div className="flex items-center gap-3 border-t pt-3">
+              <span className="ml-auto text-sm tabular-nums text-muted-foreground">
+                {text.length}/{TEXT_GUIDE}
+              </span>
+              <Button type="submit" disabled={!canPost} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
+                {pending && <Spinner />}
+                Post
+              </Button>
+            </div>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
@@ -137,8 +140,7 @@ function EditForm({ followUp, avatar, onDone }: { followUp: FollowUp; avatar: st
     })
   }
 
-  const tooLong = text.length > MAX_REPLY
-  const canSave = !pending && !tooLong && text.trim().length > 0
+  const canSave = !pending && text.trim().length > 0
 
   return (
     <form
@@ -160,8 +162,8 @@ function EditForm({ followUp, avatar, onDone }: { followUp: FollowUp; avatar: st
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <div className="flex items-center gap-2">
-          <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-            {text.length}/{MAX_REPLY}
+          <span className="mr-auto text-sm tabular-nums text-muted-foreground">
+            {text.length}/{TEXT_GUIDE}
           </span>
           <Button type="button" variant="ghost" onClick={onDone} disabled={pending} className="rounded-full">
             Cancel

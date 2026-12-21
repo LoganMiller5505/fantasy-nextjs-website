@@ -43,7 +43,7 @@ export function TweetCard({ tweet, profile, canEdit, continues }: { tweet: Tweet
                     <time dateTime={tweet.date} className="shrink-0 text-muted-foreground">{formatDate(tweet.date)}</time>
                     {canEdit && (
                         <span className="ml-auto flex shrink-0 items-center gap-0.5">
-                            <FollowUpButton tweetId={tweet.id} />
+                            <FollowUpButton tweetId={tweet.id} avatar={profile.avatar} />
                             <EditTweetButton />
                             <DeleteTweetButton id={tweet.id} />
                         </span>

@@ -35,5 +35,8 @@ export const PROFILE = {
   followers: 10_000_000,
 }
 
+// The length the tweet and follow-up forms count up to (x/1000). Only a guide; the real cap is 25,000.
+export const TEXT_GUIDE = 1000
+
 // How long after his tweet Andy posts a follow-up, in minutes: 5 to 90
 export const followUpDelay = () => 5 + Math.floor(Math.random() * 86)
