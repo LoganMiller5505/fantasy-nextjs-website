@@ -25,12 +25,26 @@ function SafeBadge() {
   )
 }
 
-// A rung's team, or where it will come from while its game this week isn't settled
+// A rung's team, or where it will come from while its game this week isn't settled. A feed is laid out
+// like a team chip, with an empty logo-sized circle, so its text lines up with the names around it.
+// With `sub` (the standing, where a team's record goes under its name) a feed takes two lines the same
+// way: the game ("Matt v Dillon"), then which side of it ("winner").
 function RungName({ rung, sub }: { rung: Rung; sub?: string }) {
-  return rung.manager ? (
-    <TeamChip manager={rung.manager} seed={sub ? undefined : rung.seed} sub={sub} />
-  ) : (
-    <span className="truncate py-1 text-xs italic text-muted-foreground">{rung.feed ?? "TBD"}</span>
+  if (rung.manager) return <TeamChip manager={rung.manager} seed={sub ? undefined : rung.seed} sub={sub} />
+  const feed = rung.feed ?? "TBD"
+  const [side, game] = feed.includes(" of ") ? feed.split(" of ") : [null, feed]
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-muted-foreground" title={feed}>
+      <span className="size-6 shrink-0 rounded-full border border-dashed border-muted-foreground/40" aria-hidden />
+      {sub && side ? (
+        <span className="min-w-0">
+          <span className="block truncate italic">{game}</span>
+          <span className="block truncate text-xs">{side.toLowerCase()}</span>
+        </span>
+      ) : (
+        <span className="truncate italic">{feed}</span>
+      )}
+    </span>
   )
 }
 
@@ -38,7 +52,7 @@ function RungName({ rung, sub }: { rung: Rung; sub?: string }) {
 // with its projection and ESPN's chance of it winning ("Decided" once its result is settled)
 function Cell({ slot, rung, live, decided, arrows }: { slot: Slot; rung: Rung; live?: LiveTeam; decided: boolean; arrows: boolean }) {
   return (
-    <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
+    <div className={cn("flex flex-1 items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
       <span className="flex min-w-0 items-center gap-1">
         <Move move={rung.move} space={arrows} />
         <RungName rung={rung} />
@@ -106,7 +120,7 @@ export function Ladder({
             {w.games.map((g, i) => {
               const lg = w.status === "next" ? liveFor(live, g) : undefined
               const card = (
-                <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                <div className={cn("flex h-full flex-col rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
                   <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
                   <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
                 </div>
