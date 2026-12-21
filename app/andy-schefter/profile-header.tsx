@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { BadgeCheck, LinkIcon, MapPin } from "lucide-react";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
@@ -6,10 +7,18 @@ import { PROFILE } from "@/lib/andy-schefter";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
 
-const TABS = ["Posts", "Replies", "Media", "Likes"];
+export type FeedTab = "posts" | "replies";
 
-// Everything here is for show: the button and tabs don't do anything.
-export function ProfileHeader({ profile }: { profile: typeof PROFILE }) {
+// Posts and Replies are pages of their own; Media and Likes are for show
+const TABS: { label: string; tab?: FeedTab; href?: string }[] = [
+    { label: "Posts", tab: "posts", href: "/andy-schefter" },
+    { label: "Replies", tab: "replies", href: "/andy-schefter/with_replies" },
+    { label: "Media" },
+    { label: "Likes" },
+];
+
+// Everything here is for show, bar the Posts and Replies tabs: `tab` is the one open.
+export function ProfileHeader({ profile, tab }: { profile: typeof PROFILE; tab: FeedTab }) {
     return (
         <header className="border-b">
             <div className="relative aspect-3/1 bg-muted">
@@ -52,15 +61,24 @@ export function ProfileHeader({ profile }: { profile: typeof PROFILE }) {
                 </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-4 text-center text-sm">
-                {TABS.map((tab, i) => (
-                    <span key={tab} className={cn("py-4", i === 0 ? "font-bold" : "text-muted-foreground")}>
-                        <span className={cn("relative pb-4", i === 0 && "after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:rounded-full after:bg-sky-500")}>
-                            {tab}
+            <nav aria-label="Andy's tweets" className="mt-4 grid grid-cols-4 text-center text-sm">
+                {TABS.map((t) => {
+                    const active = t.tab === tab;
+                    const label = (
+                        <span className={cn("relative pb-4", active && "after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:rounded-full after:bg-sky-500")}>
+                            {t.label}
                         </span>
-                    </span>
-                ))}
-            </div>
+                    );
+                    const className = cn("py-4", active ? "font-bold" : "text-muted-foreground");
+                    return t.href ? (
+                        <Link key={t.label} href={t.href} aria-current={active ? "page" : undefined} className={cn(className, "transition-colors hover:bg-muted")}>
+                            {label}
+                        </Link>
+                    ) : (
+                        <span key={t.label} className={className}>{label}</span>
+                    );
+                })}
+            </nav>
         </header>
     );
 }

@@ -9,13 +9,20 @@ const COUNTS = [
 ] as const
 
 // The date and count inputs shared by the composer and the editor. Blank means today / made up.
-export function TweetFields({ tweet }: { tweet?: Tweet }) {
+// `reply`: for one of Andy's replies, also the date of the post it answers (blank: the reply's date).
+export function TweetFields({ tweet, reply }: { tweet?: Tweet; reply?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
-        <span className="text-xs text-muted-foreground">Date</span>
+        <span className="text-xs text-muted-foreground">{reply ? "Andy's reply's date" : "Date"}</span>
         <Input type="date" name="date" defaultValue={tweet?.date} />
       </label>
+      {reply && (
+        <label className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+          <span className="text-xs text-muted-foreground">Their post&apos;s date</span>
+          <Input type="date" name="parentDate" defaultValue={tweet?.parent?.date} />
+        </label>
+      )}
       {COUNTS.map((c) => (
         <label key={c.name} className="flex flex-col gap-1">
           <span className="text-xs text-muted-foreground">{c.label}</span>

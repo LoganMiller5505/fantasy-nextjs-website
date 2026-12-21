@@ -5,7 +5,7 @@ import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { MAX_POLL_OPTIONS, MIN_POLL_OPTIONS, POLL_OPTION, emptyPoll, leftover, type PollDraft } from "@/lib/polls"
 
-// The poll on a tweet being written: its options, each one's share of the votes and the
+// The poll on a tweet or reply being written: its options, each one's share of the votes and the
 // vote count. Shares left blank split what the others leave; blank votes are made up.
 export function PollEditor({ draft, onChange, disabled }: { draft: PollDraft; onChange: (draft: PollDraft | null) => void; disabled?: boolean }) {
   const split = leftover(draft)

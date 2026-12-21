@@ -7,7 +7,7 @@ import { getLeague, type League } from "@/lib/league"
 import { rosterBase } from "./espn/base"
 import { decodePicks, encodePicks, toForced } from "./picks"
 import { oddsAfterWeek, playedWeeks, playoffRace, type Race } from "./playoff-race"
-import { latestYear, playedSides, seasonResults, seasonsOf } from "./stats"
+import { latestYear, playedSides, seasonResults, seasonsOf, type SeasonResult, type Side } from "./stats"
 
 // The league and the derivations every page starts from, loaded once per request
 export const getStats = cache(async () => {
@@ -86,4 +86,16 @@ export async function getScenarioRace(text: string) {
   if (picks.every((p) => p == null)) return null
   const { league, sides, results } = await getStats()
   return kept(["whatif", leagueKey(league), encodePicks(picks)], () => playoffRace(league, sides, results, toForced(picks)))
+}
+
+// The odds as they stood on a past date, for the fan replies (lib/fan-context.ts): `league` is the
+// league as it was known then, with later games unplayed. Kept like the odds now, keyed by exactly
+// that league. Outside a request (a script), there's no cache to keep it in, so it's worked out.
+export async function getRaceAsOf(league: League, sides: Side[], results: SeasonResult[]) {
+  const compute = () => playoffRace(league, sides, results)
+  try {
+    return await kept(["asof", leagueKey(league)], compute)
+  } catch {
+    return compute()
+  }
 }

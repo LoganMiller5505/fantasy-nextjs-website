@@ -1,5 +1,5 @@
-// Polls on Andy's tweets, set by the poster: like Twitter's, 2 to 4 options of up to 25 characters,
-// always over ("Final results").
+// Polls, on Andy's tweets (set by the poster) and on replies (an engagement farmer's, or the
+// poster's): like Twitter's, 2 to 4 options of up to 25 characters, always over ("Final results").
 // Shared by the poll editor and the server, so nothing here touches the database.
 import type { Poll } from "@/lib/andy-schefter"
 

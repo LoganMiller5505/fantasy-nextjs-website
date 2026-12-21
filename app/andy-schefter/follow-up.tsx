@@ -13,17 +13,22 @@ import { addFollowUp, deleteReply, updateReply } from "./actions"
 
 const MAX_REPLY = 280
 
-// For posters: Andy adds a follow-up under his own tweet, in the poster's words
+// For posters: Andy adds a follow-up under his own tweet, in the poster's words (the AI never writes
+// as Andy). One or two fans then answer it, which takes a few seconds; the dialog stays open till then.
 export function FollowUpButton({ tweetId }: { tweetId: string }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
   const [error, setError] = useState<string>()
+  const [warning, setWarning] = useState<string>()
   const [pending, startTransition] = useTransition()
 
   function onOpenChange(next: boolean) {
     if (pending) return
     setOpen(next)
-    if (!next) setError(undefined)
+    if (!next) {
+      setError(undefined)
+      setWarning(undefined)
+    }
   }
 
   function post(e: React.FormEvent<HTMLFormElement>) {
@@ -33,7 +38,8 @@ export function FollowUpButton({ tweetId }: { tweetId: string }) {
       const result = await addFollowUp(tweetId, text)
       if (result.error) return setError(result.error)
       setText("")
-      setOpen(false)
+      if (result.warning) setWarning(result.warning)
+      else setOpen(false)
     })
   }
 
@@ -53,30 +59,39 @@ export function FollowUpButton({ tweetId }: { tweetId: string }) {
         <DialogHeader>
           <DialogTitle>Add a follow-up</DialogTitle>
           <DialogDescription>
-            A short addition or more context from Andy, posted under his tweet like a self-reply.
+            A short addition or more context from Andy, posted under his tweet like a self-reply. One or two fans will answer it.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={post} className="flex flex-col gap-3">
-          <Textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="Follow-up text"
-            placeholder="Add more context…"
-            autoFocus
-            disabled={pending}
-            className="min-h-20 text-[15px]!"
-          />
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter className="items-center">
-            <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-              {text.length}/{MAX_REPLY}
-            </span>
-            <Button type="submit" disabled={!canPost} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
-              {pending && <Spinner />}
-              Post
-            </Button>
-          </DialogFooter>
-        </form>
+        {warning ? (
+          <>
+            <p role="status" className="text-sm text-muted-foreground">{warning}</p>
+            <DialogFooter>
+              <Button onClick={() => onOpenChange(false)} className="rounded-full">Close</Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <form onSubmit={post} className="flex flex-col gap-3">
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label="Follow-up text"
+              placeholder="Add more context…"
+              autoFocus
+              disabled={pending}
+              className="min-h-20 text-[15px]!"
+            />
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <DialogFooter className="items-center">
+              <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
+                {pending ? "Fans are replying…" : `${text.length}/${MAX_REPLY}`}
+              </span>
+              <Button type="submit" disabled={!canPost} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
+                {pending && <Spinner />}
+                Post
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   )
