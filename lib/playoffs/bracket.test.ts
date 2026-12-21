@@ -60,3 +60,51 @@ test("a played round shows the games that were actually played, even when they d
   expect(b.outIn).toMatchObject({ Max: 2, Robert: 2 })
   expect(b.champion).toBe("James")
 })
+
+// Games ESPN has settled before the week is final move their winners on at once
+const early = (week: number, winner: string, loser: string) => ({ week, winner, loser })
+const feeds = (b: ReturnType<typeof buildBracket>, r: number) => b.rounds[r].games.map((g) => [g.a.manager ?? g.a.feed, g.b.manager ?? g.b.feed])
+
+test("3 v 6 decided: both semifinals are set but for the 4 v 5 winner, and the round stays current", () => {
+  const b = buildBracket(seeds, [], weeks, [early(15, "Max", "Logan")])
+  expect(b.rounds[0].games[0]).toMatchObject({ a: { manager: "Max", won: true, points: null }, b: { manager: "Logan", won: false } })
+  expect(b.rounds.map((r) => r.status)).toEqual(["next", "later", "later"])
+  expect(feeds(b, 1)).toEqual([["Whieldon", "Winner of 4 v 5"], ["James", "Max"]])
+  expect(b.outIn).toEqual({ Logan: 1 })
+})
+
+test("the 6 seed winning early takes the 1 seed's semifinal", () => {
+  const b = buildBracket(seeds, [], weeks, [early(15, "Logan", "Max")])
+  expect(feeds(b, 1)).toEqual([["Whieldon", "Logan"], ["James", "Winner of 4 v 5"]])
+})
+
+test("only 4 v 5 decided: the semifinal opponents still depend on 3 v 6", () => {
+  const b = buildBracket(seeds, [], weeks, [early(15, "Robert", "Dillon")])
+  expect(feeds(b, 1)).toEqual([["Whieldon", "Lowest remaining seed"], ["James", "Highest remaining seed"]])
+  expect(b.outIn).toEqual({ Dillon: 1 })
+})
+
+test("both Round 1 games decided: the semis are exact before the week is final", () => {
+  const b = buildBracket(seeds, [], weeks, [early(15, "Max", "Logan"), early(15, "Robert", "Dillon")])
+  expect(names(b, 1)).toEqual([["Whieldon", "Robert"], ["James", "Max"]])
+  expect(b.rounds.map((r) => r.status)).toEqual(["next", "later", "later"])
+})
+
+test("a decided semifinal fills its title-game and 3rd-place slots", () => {
+  const b = buildBracket(seeds, upTo(15), weeks, [early(16, "Whieldon", "Robert")])
+  expect(b.rounds.map((r) => r.status)).toEqual(["played", "next", "later"])
+  expect(feeds(b, 2)).toEqual([["Whieldon", "Semifinal winner"], ["Robert", "Semifinal loser"]])
+  expect(b.outIn).toMatchObject({ Robert: 2 })
+})
+
+test("a decided title game names the champion while the round is still current", () => {
+  const b = buildBracket(seeds, upTo(16), weeks, [early(17, "James", "Whieldon")])
+  expect(b).toMatchObject({ champion: "James", runnerUp: "Whieldon", third: null })
+  expect(b.rounds[2].status).toBe("next")
+})
+
+test("a decided game the rules didn't pair is ignored", () => {
+  const b = buildBracket(seeds, [], weeks, [early(15, "Max", "Dillon"), early(16, "Max", "Logan")])
+  expect(b.rounds[0].games.every((g) => g.a.won == null)).toBe(true)
+  expect(b.outIn).toEqual({})
+})

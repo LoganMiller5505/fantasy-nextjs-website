@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { cn } from "cn"
-import { getPlayoffHome, playoffSeasons } from "@/lib/playoffs"
+import { currentSeason, getPlayoffHome, playoffSeasons } from "@/lib/playoffs"
 import { getLiveRound, getReplayRound, getSeasonStory } from "@/lib/playoffs/espn"
-import { matchLive } from "@/lib/playoffs/live"
+import { decidedGames, matchLive } from "@/lib/playoffs/live"
 import { parsePreviewParams } from "@/lib/playoffs/phase"
 import { PlayoffHomePage } from "@/app/_components/playoffs/playoff-home"
 import { phaseTitle, soft } from "@/app/_components/playoffs/util"
@@ -19,13 +19,14 @@ const PHASES = [
 
 export default async function PlayoffPreview(props: PageProps<"/playoff-preview">) {
   const { year, asOf } = parsePreviewParams(await props.searchParams, await playoffSeasons())
-  const home = await getPlayoffHome({ year, asOf })
-  // The live season's round being played comes from ESPN as it stands. A replay's is the next week as
-  // it stood on its Sunday afternoon, with estimated chances (lib/playoffs/replay.ts). The story is any
-  // finished season's.
+  // The live season's round being played comes from ESPN as it stands, read first so the games it
+  // has already decided move the bracket on. A replay's is the next week as it stood on its Sunday
+  // afternoon, with estimated chances (lib/playoffs/replay.ts). The story is any finished season's.
+  const current = await currentSeason()
+  const live = (year ?? current) === current && asOf == null ? await soft("live scores", () => getLiveRound(current)) : null
+  const home = await getPlayoffHome({ year, asOf, decided: decidedGames(live) })
   const replaying = !home.live && home.asOf != null && home.phase.kind === "round"
-  const [live, replay, story] = await Promise.all([
-    home.live ? soft("live scores", () => getLiveRound(home.year)) : null,
+  const [replay, story] = await Promise.all([
     replaying ? soft("replayed round", () => getReplayRound(home.year, home.asOf!)) : null,
     home.standings ? soft("season story", () => getSeasonStory(home.year)) : null,
   ])

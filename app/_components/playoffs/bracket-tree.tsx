@@ -69,7 +69,8 @@ export function BracketTree({
       </div>
       {bracket.champion && (
         <p className="mt-4 flex items-center gap-2 text-sm">
-          <Trophy className="size-4 text-amber-500 dark:text-amber-400" /> <span className="font-semibold">{bracket.champion}</span> won the {home.year} title
+          <Trophy className="size-4 text-amber-500 dark:text-amber-400" /> <span className="font-semibold">{bracket.champion}</span>{" "}
+          {home.phase.kind === "champion" ? "won" : "clinched"} the {home.year} title
         </p>
       )}
     </div>

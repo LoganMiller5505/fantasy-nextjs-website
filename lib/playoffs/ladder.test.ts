@@ -64,3 +64,41 @@ test("once the bowl is over, the final standing is by placement game: top game 7
   // Before that, the standing is the order going into the next week: winners, then losers
   expect(buildLadder(seeds, upTo(16), weeks).standing.map((r) => r.manager)).toEqual(["Andy", "Ethan", "Landon", "Nick", "Matt", "Cali"])
 })
+
+// Games ESPN has settled before the week is final move their teams on at once
+const early = (week: number, winner: string, loser: string) => ({ week, winner, loser })
+const names = (rungs: { manager: string | null; feed?: string }[]) => rungs.map((r) => r.manager ?? r.feed)
+
+test("a decided game fills its teams' places in the next week and the standing, with feeds for the rest", () => {
+  const l = buildLadder(seeds, upTo(15), weeks, [early(16, "Andy", "Nick")])
+  expect(l.weeks.map((w) => w.status)).toEqual(["played", "next", "later"])
+  expect(l.weeks[1].games[0]).toMatchObject({ a: { manager: "Andy", won: true, points: null }, b: { manager: "Nick", won: false } })
+  const next = ["Andy", "Winner of Matt v Ethan", "Winner of Cali v Landon", "Nick", "Loser of Matt v Ethan", "Loser of Cali v Landon"]
+  expect(names(l.weeks[2].order)).toEqual(next)
+  expect(l.weeks[2].games[0]).toMatchObject({ a: { manager: "Andy" }, b: { manager: null, feed: "Winner of Matt v Ethan" } })
+  expect(names(l.standing)).toEqual(next)
+  expect(l.standing[0]).toMatchObject({ manager: "Andy", wins: 2, losses: 0, move: null })
+  expect(l.standing[3]).toMatchObject({ manager: "Nick", wins: 1, losses: 1, move: "down" })
+})
+
+test("safe from last place counts the decided games", () => {
+  // Landon beats Cali: Cali is in the last week's bottom game, against the middle game's loser
+  const l = buildLadder(seeds, upTo(15), weeks, [early(16, "Landon", "Cali")])
+  expect(l.safe.sort()).toEqual(["Andy", "Landon", "Nick"])
+})
+
+test("the whole week decided: next week is exact, still waiting on its final", () => {
+  const all = [early(16, "Andy", "Nick"), early(16, "Ethan", "Matt"), early(16, "Landon", "Cali")]
+  const l = buildLadder(seeds, upTo(15), weeks, all)
+  expect(l.weeks.map((w) => w.status)).toEqual(["played", "next", "later"])
+  expect(pairs(l, 2)).toEqual([["Andy", "Ethan"], ["Landon", "Nick"], ["Matt", "Cali"]])
+  expect(l.safe.sort()).toEqual(["Andy", "Ethan", "Landon", "Nick"])
+})
+
+test("a decided toilet bowl sets last place early, with the last week's placings", () => {
+  const l = buildLadder(seeds, upTo(16), weeks, [early(17, "Cali", "Matt")])
+  expect(l.weeks[2].status).toBe("next")
+  expect(l.lastPlace).toBe("Matt")
+  expect(names(l.standing)).toEqual(["Andy", "Ethan", "Landon", "Nick", "Cali", "Matt"])
+  expect(l.safe.sort()).toEqual(["Andy", "Cali", "Ethan", "Landon", "Nick"])
+})

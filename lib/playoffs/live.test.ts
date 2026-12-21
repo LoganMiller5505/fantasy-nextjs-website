@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import type { EspnMatchup } from "./espn-finals"
 import { buildBracket } from "./bracket"
 import { buildLadder } from "./ladder"
-import { dropStale, liveRound, matchLive, pairKey, winLine, winPct, withLiveOdds, type LiveOdds, type LiveSpot } from "./live"
+import { decidedGames, dropStale, liveRound, matchLive, pairKey, winLine, winPct, withLiveOdds, type LiveOdds, type LiveSpot } from "./live"
 import { seeds2025, upTo, weeks2025 } from "./test-helpers"
 
 const now = new Date("2026-12-27T20:00:00Z")
@@ -62,9 +62,49 @@ test("starters follow the lineup's slot order", () => {
   expect(r[pairKey("Logan", "Dillon")].a.starters.map((s) => s.name)).toEqual(["Q", "F", "K"])
 })
 
-test("final matchups, byes and unmapped games are left out", () => {
-  const r = liveRound([game({ final: true }), game({ home: "Max", away: null }), game({ home: null, away: null })], [], now)
+test("byes and unmapped games are left out", () => {
+  const r = liveRound([game({ home: "Max", away: null }), game({ home: null, away: null })], [], now)
   expect(r).toEqual({})
+})
+
+// Deciding a game before ESPN makes the week final
+const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600 * 1000)
+const winnerOf = (spots: LiveSpot[], over: Partial<EspnMatchup> = {}) => liveRound([game(over)], spots, now)[pairKey("Logan", "Dillon")].winner
+
+test("a final game keeps its place in the round, its winner by ESPN's points", () => {
+  expect(winnerOf([], { final: true, homePoints: 101.5, awayPoints: 120 })).toBe("Dillon")
+  expect(winnerOf([], { final: true, homePoints: 100, awayPoints: 100 })).toBeNull()
+})
+
+test("a game is decided once every starter on both teams is settled: official, a bye, or 5 hours past kickoff", () => {
+  const spots = [
+    spot({ slot: "QB", official: true, kickoff: hoursAgo(30), points: 20 }),
+    spot({ slot: "TE", kickoff: null, points: null }), // bye
+    spot({ manager: "Dillon", slot: "QB", kickoff: hoursAgo(6), points: 12 }),
+  ]
+  expect(winnerOf(spots)).toBe("Logan")
+})
+
+test("a game isn't decided while anyone could still score, or on a tie", () => {
+  const done = spot({ manager: "Dillon", slot: "QB", official: true, kickoff: hoursAgo(30), points: 12 })
+  // 4 hours after kickoff counts as done for players left, but not yet for deciding the game
+  expect(winnerOf([spot({ slot: "QB", kickoff: hoursAgo(4), points: 30 }), done])).toBeNull()
+  expect(winnerOf([spot({ slot: "QB", kickoff: hoursAgo(1), points: 30 }), done])).toBeNull()
+  // ESPN gave him no NFL team: missing data, not a bye
+  expect(winnerOf([spot({ slot: "QB", official: true, kickoff: hoursAgo(30), points: 30 }), spot({ slot: "RB", hasTeam: false, kickoff: null }), done])).toBeNull()
+  expect(winnerOf([spot({ slot: "QB", official: true, kickoff: hoursAgo(30), points: 12 }), done])).toBeNull()
+  // A team with no starters read can't be decided
+  expect(winnerOf([done])).toBeNull()
+})
+
+test("decidedGames lists each decided game's winner and loser", () => {
+  const r = liveRound(
+    [game({ final: true, homePoints: 130, awayPoints: 99 }), game({ home: "Max", away: "Andy" })],
+    [],
+    now
+  )
+  expect(decidedGames(r)).toEqual([{ week: 16, winner: "Logan", loser: "Dillon" }])
+  expect(decidedGames(null)).toEqual([])
 })
 
 // ESPN leaves a row behind for a starter who has since been dropped, so a slot can hold more players
@@ -106,6 +146,7 @@ const bracket16 = buildBracket(seeds2025, upTo(15), weeks2025)
 const ladder16 = buildLadder(seeds2025, upTo(15), weeks2025)
 const liveGame = (a: string, b: string, week = 16) => ({
   week,
+  winner: null,
   a: { manager: a, points: 0, projected: 0, left: 9, win: null, starters: [] },
   b: { manager: b, points: 0, projected: 0, left: 9, win: null, starters: [] },
 })

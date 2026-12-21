@@ -30,7 +30,8 @@ export function PlayoffHomePage({
   story?: SeasonStory | null
 }) {
   const champion = home.bracket.champion
-  const past = Object.entries({ ...home.champions, ...(champion ? { [home.year]: champion } : {}) }).sort(
+  // This season's champion joins the list once the season is final, not when the title game is decided
+  const past = Object.entries({ ...home.champions, ...(champion && home.standings ? { [home.year]: champion } : {}) }).sort(
     ([a], [b]) => Number(b) - Number(a)
   )
 

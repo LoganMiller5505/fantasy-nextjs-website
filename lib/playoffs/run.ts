@@ -33,7 +33,8 @@ const isDouble = (weeks: Week[], week: number) => weeks.some((w) => w.week_no ==
 
 function gameFor(m: Matchup, manager: string, label: string, week: number, double: boolean): RunGame | null {
   const [me, them] = m.a.manager === manager ? [m.a, m.b] : m.b.manager === manager ? [m.b, m.a] : [null, null]
-  if (!me || !them || me.won == null) return null
+  // Only played games: one decided early, before its row exists, has no points yet
+  if (!me || !them || me.won == null || me.points == null) return null
   return { label, week, double, bye: false, opponent: them.manager, opponentSeed: them.seed, points: me.points, against: them.points, won: me.won }
 }
 

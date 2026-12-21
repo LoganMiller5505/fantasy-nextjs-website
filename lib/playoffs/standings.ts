@@ -38,6 +38,6 @@ export function finalStandings(input: {
   const margin = rows.reduce((t, s) => t + s.pf - s.pa, 0)
   const r1 = margin > 0 ? [x, y] : margin < 0 ? [y, x] : [x, y].sort((a, b) => seedOf(a) - seedOf(b))
 
-  const order = [bracket.champion, bracket.runnerUp!, bracket.third, fourth, ...r1, ...ladder.standing.map((r) => r.manager)]
+  const order = [bracket.champion, bracket.runnerUp!, bracket.third, fourth, ...r1, ...ladder.standing.map((r) => r.manager!)]
   return order.map((manager, i) => ({ place: i + 1, manager, seed: seedOf(manager) }))
 }

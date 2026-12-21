@@ -81,7 +81,7 @@ test("withEstimates gives a replayed team with no projection: done points + max(
     { projected: null, status: "to play" },
   ]), projected: null }
   const b = { ...team("B", [{ projected: 10, status: "to play" }]), projected: 120 }
-  const out = withEstimates({ "A|B": { week: 16, a, b } })
+  const out = withEstimates({ "A|B": { week: 16, a, b, winner: null } })
   expect([out["A|B"].a.projected, out["A|B"].b.projected]).toEqual([53.3, 120])
 })
 
@@ -89,8 +89,8 @@ test("withEstimates fills in games ESPN has no chance for, and leaves ESPN's own
   const a = team("A", [{ projected: 20, status: "to play" }])
   const b = team("B", [{ projected: 10, status: "to play" }])
   const out = withEstimates({
-    "A|B": { week: 16, a, b },
-    "C|D": { week: 16, a: { ...a, manager: "C", win: 0.3 }, b: { ...b, manager: "D", win: 0.7 } },
+    "A|B": { week: 16, a, b, winner: null },
+    "C|D": { week: 16, a: { ...a, manager: "C", win: 0.3 }, b: { ...b, manager: "D", win: 0.7 }, winner: null },
   })
   expect(out["A|B"].a.win).toBeGreaterThan(0.5)
   expect(out["A|B"].a.win! + out["A|B"].b.win!).toBeCloseTo(1, 10)

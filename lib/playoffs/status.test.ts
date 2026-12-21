@@ -58,3 +58,17 @@ test("each kind of status gets its own tone", () => {
   const end = tones(17)
   expect([end.James, end.Whieldon, end.Robert, end.Max, end.Matt, end.Andy]).toEqual(["champion", "second", "third", "out", "last", "out"])
 })
+
+// Tags follow games ESPN has settled before the week is final
+const early = (n: number, decided: { week: number; winner: string; loser: string }[]) => {
+  const sides = upTo(n)
+  const s = playoffStatus(seeds, buildBracket(seeds, sides, weeks, decided), buildLadder(seeds, sides, weeks, decided))
+  return Object.fromEntries(Object.entries(s).map(([m, v]) => [m, v.label]))
+}
+
+test("a decided game tags its loser out, and the toilet bowl's teams as soon as they're known", () => {
+  expect(early(14, [{ week: 15, winner: "Max", loser: "Logan" }]).Logan).toBe("Out in Round 1")
+  const s = early(15, [{ week: 16, winner: "Ethan", loser: "Matt" }, { week: 16, winner: "Landon", loser: "Cali" }])
+  expect([s.Matt, s.Cali]).toEqual(["Toilet bowl", "Toilet bowl"])
+  expect(early(16, [{ week: 17, winner: "Cali", loser: "Matt" }]).Matt).toBe("Last place")
+})
