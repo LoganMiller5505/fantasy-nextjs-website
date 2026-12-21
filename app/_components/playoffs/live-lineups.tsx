@@ -22,7 +22,10 @@ function Lineup({ team }: { team: LiveTeam }) {
     <div className="min-w-0 space-y-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="truncate font-semibold">{team.manager}</span>
-        <span className="tabular-nums text-muted-foreground">{fmt(team.points)}</span>
+        <span className="whitespace-nowrap tabular-nums">
+          {fmt(team.points)}
+          <span className="text-muted-foreground"> / {team.projected != null ? fmt(team.projected) : "–"}</span>
+        </span>
       </div>
       <ol className="space-y-0.5 text-xs">
         {team.starters.map((s, i) => (

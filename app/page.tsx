@@ -1,6 +1,6 @@
-import { getPlayoffHome, type PlayoffHome } from "@/lib/playoffs"
+import { currentSeason, getPlayoffHome, type PlayoffHome } from "@/lib/playoffs"
 import { getLiveRound, getSeasonStory } from "@/lib/playoffs/espn"
-import { matchLive } from "@/lib/playoffs/live"
+import { decidedGames, matchLive, type LiveRound } from "@/lib/playoffs/live"
 import { PlayoffHomePage } from "./_components/playoffs/playoff-home"
 import { Rankings, SectionCards, Welcome } from "./_components/playoffs/home-sections"
 import { soft } from "./_components/playoffs/util"
@@ -10,12 +10,11 @@ import { soft } from "./_components/playoffs/util"
 export const revalidate = 300
 
 export default async function Page() {
-  const home = await playoffs()
+  // The round being played comes first: games it has already decided move the bracket on
+  const live = await soft("live scores", async () => getLiveRound(await currentSeason()))
+  const home = await playoffs(live)
   if (home && home.phase.kind !== "regular") {
-    const [live, story] = await Promise.all([
-      soft("live scores", () => getLiveRound(home.year)),
-      home.standings ? soft("season story", () => getSeasonStory(home.year)) : null,
-    ])
+    const story = home.standings ? await soft("season story", () => getSeasonStory(home.year)) : null
     return <PlayoffHomePage home={home} live={live && matchLive(home.bracket, home.ladder, live)} story={story} />
   }
   return (
@@ -28,9 +27,9 @@ export default async function Page() {
 }
 
 // The live season's playoff state. If it can't be read, the everyday home page still shows.
-async function playoffs(): Promise<PlayoffHome | null> {
+async function playoffs(live: LiveRound | null): Promise<PlayoffHome | null> {
   try {
-    return await getPlayoffHome({ year: null, asOf: null })
+    return await getPlayoffHome({ year: null, asOf: null, decided: decidedGames(live) })
   } catch (e) {
     // Just the error's name: a database error can carry connection details
     console.error("Home page: couldn't load the playoffs, showing the regular home page:", e instanceof Error ? e.name : "unknown error")

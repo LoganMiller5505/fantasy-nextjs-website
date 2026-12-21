@@ -25,14 +25,37 @@ function SafeBadge() {
   )
 }
 
-// One team's rung in a week's game, with its score once played, or so far while it's being played,
-// with its projection and ESPN's chance of it winning
-function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: LiveTeam; arrows: boolean }) {
+// A rung's team, or where it will come from while its game this week isn't settled. A feed is laid out
+// like a team chip, with an empty logo-sized circle, so its text lines up with the names around it.
+// With `sub` (the standing, where a team's record goes under its name) a feed takes two lines the same
+// way: the game ("Matt v Dillon"), then which side of it ("winner").
+function RungName({ rung, sub }: { rung: Rung; sub?: string }) {
+  if (rung.manager) return <TeamChip manager={rung.manager} seed={sub ? undefined : rung.seed} sub={sub} />
+  const feed = rung.feed ?? "TBD"
+  const [side, game] = feed.includes(" of ") ? feed.split(" of ") : [null, feed]
   return (
-    <div className={cn("flex items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
+    <span className="flex min-w-0 items-center gap-2 text-muted-foreground" title={feed}>
+      <span className="size-6 shrink-0 rounded-full border border-dashed border-muted-foreground/40" aria-hidden />
+      {sub && side ? (
+        <span className="min-w-0">
+          <span className="block truncate italic">{game}</span>
+          <span className="block truncate text-xs">{side.toLowerCase()}</span>
+        </span>
+      ) : (
+        <span className="truncate italic">{feed}</span>
+      )}
+    </span>
+  )
+}
+
+// One team's rung in a week's game, with its score once played, or so far while it's being played,
+// with its projection and ESPN's chance of it winning ("Decided" once its result is settled)
+function Cell({ slot, rung, live, decided, arrows }: { slot: Slot; rung: Rung; live?: LiveTeam; decided: boolean; arrows: boolean }) {
+  return (
+    <div className={cn("flex flex-1 items-center justify-between gap-2 px-2 py-1.5", slot.won && "font-semibold", slot.won === false && "text-muted-foreground")}>
       <span className="flex min-w-0 items-center gap-1">
         <Move move={rung.move} space={arrows} />
-        <TeamChip manager={rung.manager} seed={rung.seed} />
+        <RungName rung={rung} />
       </span>
       {slot.points != null ? (
         <span className="tabular-nums text-xs">{fmt(slot.points)}</span>
@@ -41,7 +64,7 @@ function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: Liv
           <span className="text-right text-xs tabular-nums">
             <span className="block">{fmt(live.points)}</span>
             <span className="block whitespace-nowrap text-muted-foreground">
-              {[live.projected != null && `proj ${fmt(live.projected)}`, winPct(live)].filter(Boolean).join(" · ")}
+              {[live.projected != null && `proj ${fmt(live.projected)}`, decided ? "Decided" : winPct(live)].filter(Boolean).join(" · ")}
             </span>
           </span>
         )
@@ -53,6 +76,8 @@ function Cell({ slot, rung, live, arrows }: { slot: Slot; rung: Rung; live?: Liv
 // The loser's bracket as a ladder: each week's six rungs in the order they went in, paired 1 v 2, 3 v 4,
 // 5 v 6, then where everyone stands now. Winners climb, losers slide, and the bottom rung after the
 // last week is last place. Teams that can no longer finish last are marked safe as that gets settled.
+// A game decided before ESPN's final moves its teams on at once, so the next week and the standing can
+// be partly known, with feeds for the places still open.
 // With `details`, a game opens them on click (the tale of the tape, as in the bracket). `live` fills in
 // the week being played with ESPN's scores so far.
 export function Ladder({
@@ -66,10 +91,11 @@ export function Ladder({
   live?: LiveRound | null
   className?: string
 }) {
-  const weeks = ladder.weeks.filter((w) => w.status !== "later")
+  const weeks = ladder.weeks.filter((w) => w.status !== "later" || w.games.length)
   const safe = new Set(ladder.lastPlace ? [] : ladder.safe)
   const lastWeek = ladder.weeks.at(-1)
-  const bottom = lastWeek?.status === "next" ? lastWeek.games[2] : null
+  const over = lastWeek?.status === "played"
+  const bottom = lastWeek && !over && lastWeek.games[2]?.a.manager && lastWeek.games[2]?.b.manager ? lastWeek.games[2] : null
   return (
     <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
       <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
@@ -79,7 +105,7 @@ export function Ladder({
             Week {w.week}
           </div>
         ))}
-        <div className="text-xs font-semibold">{ladder.lastPlace ? "Final" : "Standing"}</div>
+        <div className="text-xs font-semibold">{over ? "Final" : "Standing"}</div>
 
         <div className="grid grid-rows-6 text-xs text-muted-foreground">
           {[1, 2, 3, 4, 5, 6].map((p) => (
@@ -94,9 +120,9 @@ export function Ladder({
             {w.games.map((g, i) => {
               const lg = w.status === "next" ? liveFor(live, g) : undefined
               const card = (
-                <div className={cn("h-full rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} arrows={w.order.some((r) => r.move)} />
-                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} arrows={w.order.some((r) => r.move)} />
+                <div className={cn("flex h-full flex-col rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
+                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
                 </div>
               )
               return details && g.a.manager && g.b.manager ? (
@@ -113,16 +139,23 @@ export function Ladder({
         ))}
         <div className="grid grid-rows-6 text-sm">
           {ladder.standing.map((r) => (
-            <div key={r.manager} className={cn("flex items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
+            <div key={r.manager ?? `open-${r.position}`} className={cn("flex min-w-0 items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
               <Move move={r.move} space={ladder.standing.some((x) => x.move)} />
-              <TeamChip manager={r.manager} sub={`${r.wins}-${r.losses}`} />
-              {safe.has(r.manager) && <SafeBadge />}
+              <RungName rung={r} sub={`${r.wins}-${r.losses}`} />
+              {r.manager && safe.has(r.manager) && <SafeBadge />}
             </div>
           ))}
         </div>
       </div>
       <p className="mt-3 flex items-center gap-2 text-sm">
-        {ladder.lastPlace ? null : bottom ? (
+        {ladder.lastPlace ? (
+          over ? null : (
+            <>
+              <Toilet className="size-4 text-muted-foreground" />
+              {ladder.lastPlace} has clinched last place.
+            </>
+          )
+        ) : bottom ? (
           <>
             <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
             {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} meet in the Toilet Bowl in Week {lastWeek!.week}.

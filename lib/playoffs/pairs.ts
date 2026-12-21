@@ -2,6 +2,18 @@ import type { Side } from "@/app/statistics/_lib/stats"
 
 type Pair = [string, string]
 
+// One key for a game between two managers, whichever way round they're listed
+export const pairKey = (a: string, b: string) => [a, b].sort().join("|")
+
+// A game ESPN has settled before the week is final (live.ts decidedGames): its winner and loser
+export type Decided = { week: number; winner: string; loser: string }
+
+// The winner of `a` v `b` in `week` among `decided`, if it's been settled
+export function decidedLookup(decided: Decided[]): (week: number, a: string, b: string) => string | null {
+  const byGame = new Map(decided.map((d) => [`${d.week}|${pairKey(d.winner, d.loser)}`, d.winner]))
+  return (week, a, b) => byGame.get(`${week}|${pairKey(a, b)}`) ?? null
+}
+
 // The games `teams` actually played against each other in `week`, read from the sides' opponents,
 // ordered to follow the rule's pairs (each team in rule order takes the next game it's in). The rules
 // predict a week's games before it's played; once its rows exist they are the truth, so a rule that

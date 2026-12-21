@@ -32,7 +32,8 @@ function SideRow({ slot, live }: { slot: Slot; live?: LiveTeam }) {
 }
 
 // A game as two stacked rows. `current` outlines the game being played next; `live` is that game on
-// ESPN while it's being played, headed by ESPN's win probability ("In progress" when it has none).
+// ESPN while it's being played, headed by ESPN's win probability ("In progress" when it has none), or
+// "Decided" once its result is settled ahead of ESPN's final.
 export function GameLine({
   game,
   current,
@@ -46,7 +47,7 @@ export function GameLine({
   live?: LiveGame
   className?: string
 }) {
-  const heading = [label, live && (winLine(live) ?? "In progress")].filter(Boolean).join(" · ")
+  const heading = [label, live && (live.winner ? "Decided" : (winLine(live) ?? "In progress"))].filter(Boolean).join(" · ")
   return (
     <div className={cn("rounded-lg border bg-card text-sm", current && "border-(--highlight) ring-1 ring-(--highlight)/30", className)}>
       {heading && <div className="border-b px-3 py-1 text-xs text-muted-foreground">{heading}</div>}
