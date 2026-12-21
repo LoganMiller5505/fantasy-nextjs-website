@@ -4,17 +4,22 @@ import type { Tweet } from "@/lib/andy-schefter"
 
 const MEDIA = "/andy-schefter/media/"
 
+// Andy's follow-ups under a tweet (persona 'andy'), in order, as JSON. Needs content.tweet as t.
+const FOLLOW_UPS = `coalesce((select json_agg(json_build_object('id', f.reply_id, 'text', f.text, 'likes', f.likes) order by f.position)
+  from content.tweet_reply f where f.tweet_id = t.tweet_id and f.persona = 'andy'), '[]')`
+
 // Every tweet, newest first. Image bytes stay in the database; each image is fetched from its own URL.
 export async function getTweets(): Promise<Tweet[]> {
   return (await sql`
     select t.tweet_id as id,
            to_char(t.posted_on, 'YYYY-MM-DD') as date,
-           t.text, t.replies, t.retweets, t.likes, t.views,
+           t.text, t.replies, t.retweets, t.likes, t.views, t.poll,
            coalesce(
-             json_agg(json_build_object('src', ${MEDIA} || i.image_id, 'alt', i.alt, 'width', i.width, 'height', i.height)
+             json_agg(json_build_object('id', i.image_id, 'src', ${MEDIA} || i.image_id, 'alt', i.alt, 'width', i.width, 'height', i.height)
                       order by i.position)
                filter (where i.image_id is not null),
-             '[]') as images
+             '[]') as images,
+           ${sql.unsafe(FOLLOW_UPS)} as "followUps"
     from content.tweet t
     left join content.tweet_image i using (tweet_id)
     where t.deleted_at is null

@@ -11,6 +11,7 @@
     "db:seed": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/01_seed.sql",
     "db:populate": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/02_populate.sql",
     "db:content": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/03_content.sql",
+    "db:follow-ups-polls": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/04_follow_ups_polls.sql",
     "test": "vitest run"
   },
   "dependencies": {
