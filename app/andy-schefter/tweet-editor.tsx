@@ -3,16 +3,15 @@
 import { createContext, startTransition, useActionState, useContext, useState } from "react"
 import Image from "next/image"
 import { Pencil } from "lucide-react"
-import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import type { Tweet } from "@/lib/andy-schefter"
+import { TEXT_GUIDE, type Tweet } from "@/lib/andy-schefter"
 import { updateTweet, type PostState } from "./actions"
 import { TweetFields } from "./tweet-fields"
-import { TweetMedia } from "./tweet-media"
-
-const MAX_TEXT = 1000
+import { AddImagesButton, ImageThumbs, appendImages, useImagePicker } from "./image-picker"
+import { AddPollButton, PollEditor, pollReady } from "./poll-editor"
+import { pollDraft, type PollDraft } from "@/lib/polls"
 
 const EditContext = createContext<(() => void) | null>(null)
 
@@ -43,6 +42,8 @@ export function EditTweetButton() {
 // Mounted fresh each time editing starts, so it always opens with the tweet's current values
 function EditForm({ tweet, avatar, onDone }: { tweet: Tweet; avatar: string; onDone: () => void }) {
   const [text, setText] = useState(tweet.text)
+  const images = useImagePicker(tweet.images)
+  const [poll, setPoll] = useState<PollDraft | null>(tweet.poll ? pollDraft(tweet.poll) : null)
   const [state, save, pending] = useActionState(async (prev: PostState, formData: FormData) => {
     const result = await updateTweet(prev, formData)
     if (result.ok) onDone()
@@ -52,57 +53,64 @@ function EditForm({ tweet, avatar, onDone }: { tweet: Tweet; avatar: string; onD
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
+    formData.set("editImages", "1")
+    appendImages(formData, images.picked)
+    formData.set("editPoll", "1")
+    if (poll) formData.set("poll", JSON.stringify(poll))
     startTransition(() => save(formData))
   }
 
-  const tooLong = text.length > MAX_TEXT
-  const hasImages = (tweet.images?.length ?? 0) > 0
-  const canSave = !pending && !tooLong && (text.trim().length > 0 || hasImages)
+  const canSave = !pending && !images.processing && pollReady(poll) && (text.trim().length > 0 || images.picked.length > 0)
+  const error = state.error ?? images.error
 
   return (
     <form
       onSubmit={onSubmit}
       onKeyDown={(e) => { if (e.key === "Escape" && !pending) onDone() }}
-      className="flex gap-3 border-b bg-sky-500/5 px-4 py-3"
+      className="border-b bg-sky-500/5 px-4 py-3"
     >
       <input type="hidden" name="id" value={tweet.id} />
-      <Image src={avatar} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full object-cover" />
+      <div className="flex gap-3">
+        <Image src={avatar} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full object-cover" />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <Textarea
-          name="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          aria-label="Tweet text"
-          autoFocus
-          className="min-h-16 text-[15px]!"
-        />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <Textarea
+            name="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="Tweet text"
+            autoFocus
+            className="min-h-16 text-[15px]!"
+          />
 
-        {hasImages && (
+          <ImageThumbs picker={images} />
+          {poll && <PollEditor draft={poll} onChange={setPoll} disabled={pending} />}
+
           <div>
-            <TweetMedia images={tweet.images!} />
-            <p className="mt-1 text-xs text-muted-foreground">Images can&apos;t be edited. Delete and re-post to change them.</p>
+            <TweetFields tweet={tweet} />
+            <p className="mt-1.5 text-xs text-muted-foreground">Clear a count to make one up that fits the others.</p>
           </div>
-        )}
 
-        <div>
-          <TweetFields tweet={tweet} />
-          <p className="mt-1.5 text-xs text-muted-foreground">Clear a count to make one up that fits the others.</p>
-        </div>
+          {error && <p className="text-sm text-destructive">{error}</p>}
 
-        {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-
-        <div className="flex items-center gap-2">
-          <span className={cn("mr-auto text-sm tabular-nums text-muted-foreground", tooLong && "text-destructive")}>
-            {text.length}/{MAX_TEXT}
-          </span>
-          <Button type="button" variant="ghost" onClick={onDone} disabled={pending} className="rounded-full">
-            Cancel
-          </Button>
-          <Button type="submit" disabled={!canSave} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
-            {pending && <Spinner />}
-            Save
-          </Button>
+          <div className="flex items-center gap-2">
+            <AddImagesButton picker={images} disabled={pending || poll != null} />
+            <AddPollButton
+              onAdd={setPoll}
+              disabled={pending || poll != null || images.picked.length > 0}
+              title={images.picked.length > 0 ? "A tweet can have images or a poll, not both" : undefined}
+            />
+            <span className="mr-auto text-sm tabular-nums text-muted-foreground">
+              {text.length}/{TEXT_GUIDE}
+            </span>
+            <Button type="button" variant="ghost" onClick={onDone} disabled={pending} className="rounded-full">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!canSave} className="rounded-full bg-sky-500 px-4 font-bold text-white hover:bg-sky-600">
+              {pending && <Spinner />}
+              Save
+            </Button>
+          </div>
         </div>
       </div>
     </form>

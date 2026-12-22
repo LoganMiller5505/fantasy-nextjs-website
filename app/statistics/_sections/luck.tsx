@@ -12,7 +12,11 @@ import { SortableHeader, numeric } from "../_components/table-helpers"
 import { Chart, Legend, ManagerLink, Panel, SERIES, Section, SimpleTable, fmt, pctFmt } from "../_components/ui"
 import type { scheduleSwap } from "../_lib/more-stats"
 import { CLOSE_GAME, type LuckRow, type Scope } from "../_lib/stats"
+import type { RecordOddsRow } from "../_lib/record-odds"
+import { RecordOdds } from "./record-odds"
 import { ScheduleSwap } from "./schedule-swap"
+import type { LuckAdditionsData } from "../_lib/espn/additions"
+import { BiggestUpsets } from "./additions/luck"
 
 const columnHelper = createColumnHelper<DataTableFeatures, LuckRow>()
 const keys = ["Record", "All-play", "All-play%", "Exp W", "Luck", "Median", "Lucky W", "Unlucky L", "Close"] as const
@@ -51,17 +55,21 @@ const config = {
 } satisfies ChartConfig
 
 // The headline (luck vs expected wins) first, then the quick tables that explain it, then the
-// full breakdown and the what-if schedules
+// full breakdown and ESPN's biggest upsets, and the what-if schedules
 export function LuckView({
   initialScope,
   scopes,
   bySeason,
   swaps,
+  espn,
+  oddsBySeason,
 }: {
   initialScope: Scope
   scopes: Scope[]
   bySeason: Record<string, LuckRow[]>
   swaps: Record<number, ReturnType<typeof scheduleSwap>>
+  espn: Record<string, LuckAdditionsData>
+  oddsBySeason: Record<string, RecordOddsRow[]>
 }) {
   const [scope, setScope] = useScope(initialScope)
   const rows = bySeason[String(scope)]
@@ -156,6 +164,10 @@ export function LuckView({
             highlight={(r) => r.player === highlighted}
           />
         </Panel>
+        <BiggestUpsets upsets={espn[String(scope)]} scope={scope} highlighted={highlighted} />
+      </Section>
+      <Section title="Record odds">
+        <RecordOdds rows={oddsBySeason[String(scope)]} scope={scope} highlighted={highlighted} />
       </Section>
       <Section title="What if">
         <ScheduleSwap swap={swaps[swapYear]} highlighted={highlighted} latestOnly={scope === "all"} />

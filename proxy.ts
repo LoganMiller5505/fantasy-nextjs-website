@@ -14,8 +14,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the login page, Next's build assets, and the public/ images rendered with next/image.
+  // Everything except the login page, Next's build assets, Vercel's platform paths (/_vercel/insights for analytics), and the public/ images rendered with next/image.
   // The image optimizer fetches local images internally without the visitor's cookies, so gated images fail
   // to optimize. Scoped to those folders so other routes can't skip auth just by ending in an image extension.
-  matcher: ["/((?!login|_next/static|_next/image|favicon.ico|(?:logos|andy-schefter)/[^/]+\\.(?:png|jpe?g|gif|webp|avif)$).*)"],
+  matcher: ["/((?!login|_vercel|_next/static|_next/image|favicon.ico|(?:logos|andy-schefter)/[^/]+\.(?:png|jpe?g|gif|webp|avif)$).*)"],
 }

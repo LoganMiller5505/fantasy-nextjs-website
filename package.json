@@ -11,12 +11,15 @@
     "db:seed": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/01_seed.sql",
     "db:populate": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/02_populate.sql",
     "db:content": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/03_content.sql",
-    "db:rankings-gallery": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/04_rankings_gallery.sql"
+    "db:follow-ups-polls": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/04_follow_ups_polls.sql",
+    "db:gallery": "psql \"${DB:?set DB to a direct Neon connection string}\" -X -v ON_ERROR_STOP=1 -1 -f db/05_gallery.sql",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
     "@neondatabase/serverless": "^1.1.0",
     "@tanstack/react-table": "^9.2.4",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
@@ -42,6 +45,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3"
   }
 }

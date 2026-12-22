@@ -3,6 +3,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Author, PowerRankInfo } from "@/lib/power-rankings";
+import type { PlayoffStatus } from "@/lib/playoffs/status";
+import { cn } from "cn";
 
 function RankChange({ newRank, oldRank }: { newRank: number; oldRank?: number }) {
     const delta = oldRank == null ? 0 : oldRank - newRank;
@@ -15,9 +17,31 @@ function RankChange({ newRank, oldRank }: { newRank: number; oldRank?: number })
     return <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400"><Minus />0</Badge>;
 }
 
-export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, description, loganDescription, andyDescription, author }: PowerRankInfo & { author: Author }) {
-    // Falls back to the other author's if this one hasn't written about the team
-    const text = (author === 'andy' ? andyDescription ?? loganDescription : loganDescription ?? andyDescription) ?? description;
+// Where the team stands in the playoffs, shown on its card while they're on. Medal colors for the
+// top three, green while alive, grey once out. The loser's bracket mirrors that: grey once safe, then
+// amber (toilet bowl watch), brown (in the toilet bowl) and red (last place).
+const TONE: Record<PlayoffStatus["tone"], string> = {
+    champion: "bg-amber-400/20 font-semibold text-amber-700 before:bg-amber-500 dark:text-amber-300 dark:before:bg-amber-400",
+    alive: "bg-green-500/10 text-green-700 before:bg-green-600 dark:text-green-400 dark:before:bg-green-400",
+    second: "bg-slate-400/20 text-slate-600 before:bg-slate-400 dark:text-slate-200 dark:before:bg-slate-300",
+    third: "bg-[#b87333]/15 text-[#8c5323] before:bg-[#b87333] dark:text-[#e0a370] dark:before:bg-[#d08a4c]",
+    out: "bg-muted text-muted-foreground before:bg-muted-foreground/60",
+    safe: "bg-muted text-muted-foreground before:bg-muted-foreground/60",
+    watch: "bg-amber-500/15 text-amber-800 before:bg-amber-500 dark:text-amber-300 dark:before:bg-amber-400",
+    bowl: "bg-[#7c4a21]/15 text-[#6b3f1d] before:bg-[#7c4a21] dark:text-[#c8956a] dark:before:bg-[#a8703f]",
+    last: "bg-red-500/10 text-red-700 before:bg-red-600 dark:text-red-400 dark:before:bg-red-400",
+};
+
+function StatusLine({ status }: { status: PlayoffStatus }) {
+    return (
+        <span className={cn("mt-1 inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium before:size-1.5 before:rounded-full before:content-['']", TONE[status.tone])}>
+            {status.label}
+        </span>
+    );
+}
+
+export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, description, loganDescription, andyDescription, author, status }: PowerRankInfo & { author: Author; status?: PlayoffStatus }) {
+    const text = (author === 'andy' ? andyDescription : loganDescription) ?? description;
     return (
         <Card>
             <CardHeader>
@@ -31,6 +55,7 @@ export function PowerRank({ name, alias, newRank, oldRank, record, logoPath, des
                             <span className="text-muted-foreground tabular-nums">#{newRank}</span> {name}
                         </CardTitle>
                         <CardDescription>{alias}</CardDescription>
+                        {status && <StatusLine status={status} />}
                     </div>
                 </div>
                 <CardAction>

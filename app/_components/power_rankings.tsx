@@ -1,30 +1,35 @@
 'use client'
 
 import Link from "next/link"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Toilet, Trophy, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { Author, PowerRankingWeek } from "@/lib/power-rankings"
+import { getRankings, type Author, type PowerRankingWeek } from "@/lib/power-rankings"
+import type { PlayoffStatus } from "@/lib/playoffs/status"
 import { PowerRank } from "./power_rank"
 
-type Props = { weeks: PowerRankingWeek[] }
+// status: each team's place in the playoffs, shown on its card while they're on
+type Props = { weeks: PowerRankingWeek[]; status?: Record<string, PlayoffStatus> }
+
+// Week 14's rankings, the ones shown through the playoffs, rank the playoff teams #1-6 and the loser's
+// bracket #7-12, each half under its own labelled line. Every other week is one list.
+const SPLIT_WEEK = 14
 
 // Reads the selected week from ?week=N, falling back to the latest week
-export function PowerRankingsFromUrl({ weeks }: Props) {
+export function PowerRankingsFromUrl({ weeks, status }: Props) {
   const week = useSearchParams().get("week")
-  return <PowerRankingsView weeks={weeks} week={week} />
+  return <PowerRankingsView weeks={weeks} week={week} status={status} />
 }
 
-export function PowerRankingsView({ weeks, week }: Props & { week?: string | null }) {
+export function PowerRankingsView({ weeks, week, status }: Props & { week?: string | null }) {
   const [author, setAuthor] = useState<Author>('andy')
-  if (weeks.length === 0) return null
   const found = weeks.findIndex((w) => String(w.week) === week)
   const index = found === -1 ? weeks.length - 1 : found
   const selected = weeks[index]
   const prev = weeks[index - 1]
   const next = weeks[index + 1]
-  const hasAuthors = selected.rankings.some((r) => r.loganDescription || r.andyDescription)
+  const hasAuthors = selected.rankings.some((r) => 'loganDescription' in r)
 
   return (
     <section className="space-y-4">
@@ -55,12 +60,33 @@ export function PowerRankingsView({ weeks, week }: Props & { week?: string | nul
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {selected.rankings.map((team) => <PowerRank key={team.name} {...team} author={author} />)}
+        {getRankings(weeks, selected.week).map((team) => (
+          <Fragment key={team.name}>
+            {selected.week === SPLIT_WEEK && team.newRank === 1 && <SplitLine icon={Trophy} label="Playoffs" />}
+            {selected.week === SPLIT_WEEK && team.newRank === 7 && <SplitLine icon={Toilet} label="Loser's Bracket" />}
+            <PowerRank {...team} author={author} status={status?.[team.name]} />
+          </Fragment>
+        ))}
       </div>
       <p className="text-sm text-muted-foreground">
         Power rankings are constructed by averaging Logan&apos;s rankings, Andy&apos;s rankings, and ESPN&apos;s rankings. Week 3 was the first week of power rankings.
       </p>
     </section>
+  )
+}
+
+// A labelled line across the grid heading one half of the split rankings: the playoff teams (#1-6)
+// or the loser's bracket (#7-12)
+function SplitLine({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <div className="col-span-full flex items-center gap-3 py-2">
+      <span className="h-px flex-1 bg-border" aria-hidden />
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+        <Icon className="size-4" aria-hidden />
+        {label}
+      </h3>
+      <span className="h-px flex-1 bg-border" aria-hidden />
+    </div>
   )
 }
 
