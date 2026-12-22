@@ -4,6 +4,7 @@ import type { Ladder as LadderData, Matchup, Rung, Slot } from "@/lib/playoffs"
 import { winPct, type LiveGame, type LiveRound, type LiveTeam } from "@/lib/playoffs/live"
 import { LIVE_POPOVER, liveFor, liveTeam } from "./live-lineups"
 import { MatchupDetails } from "./matchup-details"
+import { ScrollToCurrent } from "./scroll-to-current"
 import { TeamChip } from "./team-chip"
 import { fmt } from "./util"
 
@@ -19,7 +20,7 @@ function Move({ move, space }: { move: Rung["move"]; space: boolean }) {
 
 function SafeBadge() {
   return (
-    <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full bg-green-600/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-green-700 dark:text-green-400">
+    <span className="ml-1 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-green-600/10 px-1.5 py-0.5 text-[0.7rem] font-medium text-green-700 dark:text-green-400">
       <ShieldCheck className="size-3" aria-hidden /> Safe
     </span>
   )
@@ -97,72 +98,74 @@ export function Ladder({
   const over = lastWeek?.status === "played"
   const bottom = lastWeek && !over && lastWeek.games[2]?.a.manager && lastWeek.games[2]?.b.manager ? lastWeek.games[2] : null
   return (
-    <div className={cn("-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0", className)}>
-      <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
-        <div />
-        {weeks.map((w) => (
-          <div key={w.week} className={cn("text-xs font-semibold", w.status === "next" && "text-(--highlight)")}>
-            Week {w.week}
-          </div>
-        ))}
-        <div className="text-xs font-semibold">{over ? "Final" : "Standing"}</div>
+    <div className={className}>
+      <ScrollToCurrent className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="grid w-max gap-3" style={{ gridTemplateColumns: `3rem repeat(${weeks.length}, 14rem) 12rem` }}>
+          <div />
+          {weeks.map((w) => (
+            <div key={w.week} data-current={w.status === "next" || undefined} className={cn("text-xs font-semibold", w.status === "next" && "text-(--highlight)")}>
+              Week {w.week}
+            </div>
+          ))}
+          <div className="text-xs font-semibold">{over ? "Final" : "Standing"}</div>
 
-        <div className="grid grid-rows-6 text-xs text-muted-foreground">
-          {[1, 2, 3, 4, 5, 6].map((p) => (
-            <div key={p} className="flex items-center gap-1">
-              {p === 6 && <Toilet className="size-3.5" aria-label="Last place" />}
-              {place(p)}
-            </div>
-          ))}
-        </div>
-        {weeks.map((w) => (
-          <div key={w.week} className="grid grid-rows-3 gap-1.5">
-            {w.games.map((g, i) => {
-              const lg = w.status === "next" ? liveFor(live, g) : undefined
-              const card = (
-                <div className={cn("flex h-full flex-col rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
-                  <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
-                  <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
-                </div>
-              )
-              return details && g.a.manager && g.b.manager ? (
-                <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g, lg)}
-                  contentClassName={lg ? LIVE_POPOVER : undefined}
-                >
-                  {card}
-                </MatchupDetails>
-              ) : (
-                <div key={i}>{card}</div>
-              )
-            })}
+          <div className="grid grid-rows-6 text-xs text-muted-foreground">
+            {[1, 2, 3, 4, 5, 6].map((p) => (
+              <div key={p} className="flex items-center gap-1">
+                {p === 6 && <Toilet className="size-3.5" aria-label="Last place" />}
+                {place(p)}
+              </div>
+            ))}
           </div>
-        ))}
-        <div className="grid grid-rows-6 text-sm">
-          {ladder.standing.map((r) => (
-            <div key={r.manager ?? `open-${r.position}`} className={cn("flex min-w-0 items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
-              <Move move={r.move} space={ladder.standing.some((x) => x.move)} />
-              <RungName rung={r} sub={`${r.wins}-${r.losses}`} />
-              {r.manager && safe.has(r.manager) && <SafeBadge />}
+          {weeks.map((w) => (
+            <div key={w.week} className="grid grid-rows-3 gap-1.5">
+              {w.games.map((g, i) => {
+                const lg = w.status === "next" ? liveFor(live, g) : undefined
+                const card = (
+                  <div className={cn("flex h-full flex-col rounded-lg border bg-card text-sm", w.status === "next" && "border-(--highlight)")}>
+                    <Cell slot={g.a} rung={w.order[i * 2]} live={liveTeam(lg, g.a.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
+                    <Cell slot={g.b} rung={w.order[i * 2 + 1]} live={liveTeam(lg, g.b.manager)} decided={!!lg?.winner} arrows={w.order.some((r) => r.move)} />
+                  </div>
+                )
+                return details && g.a.manager && g.b.manager ? (
+                  <MatchupDetails key={i} label={`${g.a.manager} vs ${g.b.manager}: tale of the tape`} details={details(g, lg)}
+                    contentClassName={lg ? LIVE_POPOVER : undefined}
+                  >
+                    {card}
+                  </MatchupDetails>
+                ) : (
+                  <div key={i}>{card}</div>
+                )
+              })}
             </div>
           ))}
+          <div className="grid grid-rows-6 text-sm">
+            {ladder.standing.map((r) => (
+              <div key={r.manager ?? `open-${r.position}`} className={cn("flex min-w-0 items-center gap-1", r.position === 6 && ladder.lastPlace && "font-semibold")}>
+                <Move move={r.move} space={ladder.standing.some((x) => x.move)} />
+                <RungName rung={r} sub={`${r.wins}-${r.losses}`} />
+                {r.manager && safe.has(r.manager) && <SafeBadge />}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      <p className="mt-3 flex items-center gap-2 text-sm">
+      </ScrollToCurrent>
+      <p className="mt-3 flex items-start gap-2 text-sm">
         {ladder.lastPlace ? (
           over ? null : (
             <>
-              <Toilet className="size-4 text-muted-foreground" />
+              <Toilet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               {ladder.lastPlace} has clinched last place.
             </>
           )
         ) : bottom ? (
           <>
-            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-400" />
             {ladder.safe.length} teams are safe. {bottom.a.manager} and {bottom.b.manager} meet in the Toilet Bowl in Week {lastWeek!.week}.
           </>
         ) : ladder.safe.length ? (
           <>
-            <ShieldCheck className="size-4 text-green-600 dark:text-green-400" />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-400" />
             {ladder.safe.join(" and ")} {ladder.safe.length === 1 ? "is" : "are"} safe from last place. Everyone else can still finish last.
           </>
         ) : (
