@@ -7,7 +7,7 @@ import { editorLogin } from "./actions"
 
 export const metadata: Metadata = { title: "Editor login" }
 
-// Unlocks editing across the site: Andy Schefter tweets, power ranking write-ups, the slander gallery
+// Unlocks editing across the site: Andy Schefter tweets and the slander gallery
 export default async function EditorLoginPage({ searchParams }: { searchParams: Promise<{ from?: string; error?: string }> }) {
   const { from, error } = await searchParams
 
@@ -17,7 +17,7 @@ export default async function EditorLoginPage({ searchParams }: { searchParams: 
         <CardHeader>
           <CardTitle>Editor login</CardTitle>
           <CardDescription>
-            Enter the editor password to post Andy Schefter tweets, write power rankings, and add to the slander gallery.
+            Enter the editor password to post Andy Schefter tweets and add to the slander gallery.
           </CardDescription>
         </CardHeader>
         <CardContent>

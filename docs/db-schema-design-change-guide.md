@@ -26,7 +26,7 @@ normalized `league` schema, with as little change as possible.
 **`content` is not `league`.** `league` holds facts copied from the sheet and is rebuilt by the sync;
 `content` holds what people write on the site, which exists nowhere else. The sync never touches it,
 and it's the place for future site-written content (recaps). Everything in it is written on the site
-by anyone with `EDITOR_PASSWORD` (log in at `/editor`):
+by anyone with `TWEET_PASSWORD` (log in at `/editor`):
 
 - **Andy Schefter tweets** (`tweet`, `tweet_image`), posted from `/andy-schefter`.
 - **The slander gallery** (`gallery_item`, `gallery_image`, `gallery_person`), added to from

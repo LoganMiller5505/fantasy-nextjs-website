@@ -1,4 +1,4 @@
--- The slander gallery, added to on the site by editors (EDITOR_PASSWORD). Runs once, after
+-- The slander gallery, added to on the site by editors (TWEET_PASSWORD). Runs once, after
 -- 04_follow_ups_polls.sql. The gallery's original media (74 items that used to be hard-coded in
 -- lib/gallery.ts and public/slander-gallery) was moved in afterwards by a one-off script,
 -- scripts/import-gallery.mts, run on 2026-11-20 and since deleted (see commit 46e9886).

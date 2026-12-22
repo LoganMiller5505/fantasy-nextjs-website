@@ -14,10 +14,10 @@ export async function expectedToken() {
 
 export const EDITOR_COOKIE = "editor-auth"
 
-// Cookie value for an editor: someone who can post Andy Schefter tweets, write power ranking
-// write-ups and add to the slander gallery. Prefixed so it never matches the site cookie, even if
+// Cookie value for an editor: someone who can post Andy Schefter tweets and add to the slander
+// gallery. The password is still called TWEET_PASSWORD from when it only unlocked tweets. Prefixed so it never matches the site cookie, even if
 // both passwords are the same. Null when no editor password is configured.
 export async function expectedEditorToken() {
-  const password = process.env.EDITOR_PASSWORD
+  const password = process.env.TWEET_PASSWORD
   return password ? sha256(`editor:${password}`) : null
 }

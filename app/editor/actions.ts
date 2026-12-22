@@ -7,7 +7,7 @@ import { safePath } from "@/lib/forms"
 
 export async function editorLogin(formData: FormData) {
   const from = safePath(formData.get("from"))
-  const password = process.env.EDITOR_PASSWORD
+  const password = process.env.TWEET_PASSWORD
   if (!password || formData.get("password") !== password) {
     redirect(`/editor?error=1&from=${encodeURIComponent(from)}`)
   }
